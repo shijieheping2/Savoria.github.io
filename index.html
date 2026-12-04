@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的菜谱</title>
+<style>
+  :root{
+    --bg:#fdf3f0;
+    --card:#ffffff;
+    --pink:#f2a6bd;
+    --pink-deep:#d97f9d;
+    --pink-soft:#fce9ef;
+    --pink-line:#f3d7e0;
+    --ink:#5a4a52;
+    --ink-light:#b39ba6;
+    --gold:#f0b060;
+    --font:"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,textarea,select{font-family:inherit;font-size:13px;color:var(--ink);outline:none;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font);min-height:100vh;}
+  #bgDim{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:rgba(253,243,240,.3);}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 22px 80px;position:relative;z-index:1;}
+
+  .head{display:flex;justify-content:center;margin-bottom:26px;}
+  .head-row{display:flex;align-items:center;gap:14px;}
+  .site-title{font-size:26px;letter-spacing:8px;color:var(--pink-deep);font-weight:700;word-break:break-all;text-align:center;}
+  .gear{
+    width:42px;height:42px;border-radius:50%;background:var(--card);
+    border:1.5px solid var(--pink-line);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 8px rgba(0,0,0,.08);transition:transform .3s;flex:none;
+  }
+  .gear:hover{transform:rotate(60deg);}
+  .gear svg *{stroke:var(--pink-deep);}
+
+  .tools{display:flex;align-items:center;justify-content:space-between;margin:0 0 20px;flex-wrap:wrap;gap:10px;}
+  .seg{display:flex;background:var(--card);border:1.5px solid var(--pink-line);border-radius:999px;padding:3px;}
+  .seg button{width:44px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;}
+  .seg button.on{background:var(--pink);}
+  .seg button svg rect{stroke:var(--pink-deep);}
+  .seg button.on svg rect{stroke:#fff;}
+  .btn-add{
+    display:flex;align-items:center;gap:6px;background:var(--pink-deep);color:#fff;
+    font-size:12px;letter-spacing:2px;padding:8px 16px;border-radius:999px;
+    box-shadow:0 3px 0 var(--pink);transition:transform .15s;
+  }
+  .btn-add:active{transform:translateY(2px);box-shadow:none;}
+  .btn-add svg *{stroke:#fff;}
+
+  #grid{display:grid;gap:20px;}
+  .card{
+    position:relative;background:var(--card);border:1.5px solid var(--pink-line);
+    outline:1.5px dashed var(--pink-line);outline-offset:-7px;
+    border-radius:60px 60px 16px 16px;padding:24px 14px 18px;text-align:center;cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,.06);transition:transform .22s;
+  }
+  .card:hover{transform:translateY(-4px);}
+  .card .tape{
+    position:absolute;top:-9px;left:50%;transform:translateX(-50%) rotate(-3deg);
+    width:64px;height:18px;background:var(--pink-soft);opacity:.9;border-radius:2px;
+  }
+  .ph{
+    width:96px;height:96px;margin:4px auto 12px;border-radius:20px;overflow:hidden;
+    background:var(--pink-soft);display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--pink-line);position:relative;
+  }
+  .ph img,.ph video,.up-preview img,.up-preview video{
+    width:100%;height:100%;object-fit:contain;display:block;
+  }
+  .live-tag{
+    position:absolute;top:6px;left:6px;background:var(--pink-deep);color:#fff;
+    font-size:9px;letter-spacing:1px;padding:2px 8px;border-radius:999px;z-index:2;
+  }
+  .card .name{font-size:15px;font-weight:700;letter-spacing:1px;word-break:break-all;}
+  .stars{display:flex;gap:2px;justify-content:center;margin-top:7px;}
+  .stars svg{width:14px;height:14px;}
+  .stars svg path{fill:var(--pink-line);}
+  .stars svg path.on{fill:var(--gold);}
+  .empty{
+    text-align:center;color:var(--ink-light);padding:64px 0;font-size:13px;letter-spacing:2px;
+    background:var(--card);border:1.5px dashed var(--pink-line);border-radius:24px;
+  }
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(90,74,82,.4);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:18px;
+  }
+  .overlay.show{display:flex;}
+  @keyframes pop{from{transform:scale(.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .x-btn{
+    position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;
+    background:var(--pink-soft);display:flex;align-items:center;justify-content:center;z-index:2;
+  }
+  .x-btn svg *{stroke:var(--ink);}
+
+  .detail{
+    background:var(--card);border:1.5px solid var(--pink-line);
+    border-radius:60px 60px 24px 24px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto;
+    padding:44px 34px 28px;position:relative;text-align:center;
+    box-shadow:0 20px 46px rgba(0,0,0,.18);animation:pop .28s ease;
+  }
+  .detail::-webkit-scrollbar{width:6px;}
+  .detail::-webkit-scrollbar-thumb{background:var(--pink-soft);border-radius:3px;}
+  .d-photo{width:100%;max-width:360px;margin:0 auto;position:relative;}
+  .d-photo img,.d-photo video{width:100%;height:auto;display:block;border-radius:16px;}
+  .d-name{font-size:24px;font-weight:700;letter-spacing:3px;margin-top:18px;word-break:break-all;line-height:1.5;}
+  .d-stars{margin-top:10px;}
+  .d-stars svg{width:18px;height:18px;}
+  .d-stars svg path{fill:var(--pink-line);}
+  .d-stars svg path.on{fill:var(--gold);}
+  .d-sec{margin-top:22px;text-align:left;}
+  .d-sec+.d-sec{border-top:1px dashed var(--pink-line);padding-top:20px;}
+  .d-sec h4{
+    font-size:12px;color:var(--pink-deep);letter-spacing:5px;font-weight:700;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .d-sec h4::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pink);flex:none;}
+  .ing-li{list-style:none;display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px;}
+  .ing-li i{width:6px;height:6px;border-radius:50%;background:var(--pink);opacity:.6;flex:none;}
+  .ing-li span{flex:1;word-break:break-all;}
+  .d-note{font-size:14px;line-height:2;white-space:pre-wrap;word-break:break-all;}
+  .muted{color:var(--ink-light);font-size:13px;line-height:1.8;}
+
+  .n-run{
+    width:100%;background:var(--pink-soft);color:var(--pink-deep);font-size:12px;letter-spacing:2px;
+    padding:9px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;
+  }
+  .n-run svg *{stroke:var(--pink-deep);}
+  .n-run.busy{opacity:.6;pointer-events:none;}
+  .n-item{display:flex;align-items:baseline;font-size:12.5px;padding:5px 0 2px;gap:6px;flex-wrap:wrap;}
+  .n-item .n-ing{color:var(--ink);word-break:break-all;}
+  .n-item .n-map{color:var(--ink-light);font-size:11px;}
+  .n-item .n-kcal{margin-left:auto;font-weight:700;color:var(--pink-deep);flex:none;}
+  .n-why{font-size:10.5px;color:var(--ink-light);line-height:1.7;padding:0 0 4px 2px;word-break:break-all;}
+  .n-why+.n-item{border-top:1px dashed var(--pink-line);}
+  .n-ai{margin-top:12px;background:var(--pink-soft);border-radius:14px;padding:10px 13px;text-align:left;}
+  .n-ai-h{font-size:11px;color:var(--pink-deep);font-weight:700;letter-spacing:3px;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+  .n-ai-h::before{content:'✦';font-size:10px;}
+  .n-ai-row{font-size:12px;line-height:1.8;color:var(--ink);margin-top:4px;word-break:break-all;}
+  .n-ai-row b{color:var(--pink-deep);font-weight:700;margin-right:5px;flex:none;}
+  .n-ai-txt{font-size:12px;line-height:1.9;color:var(--ink);word-break:break-all;white-space:pre-wrap;}
+  .n-photo-note{font-size:10.5px;color:#b39ba6;margin-top:8px;line-height:1.6;border-top:1px dashed var(--pink-line);padding-top:6px;}
+  .n-total{
+    margin-top:10px;background:var(--pink-soft);border-radius:14px;padding:10px 12px;
+    display:flex;justify-content:space-around;text-align:center;flex-wrap:wrap;gap:6px;
+  }
+  .n-total b{display:block;font-size:16px;color:var(--pink-deep);}
+  .n-total span{font-size:10px;color:var(--ink-light);letter-spacing:1px;}
+  .n-redo{font-size:11px;color:var(--ink-light);text-decoration:underline;margin-top:8px;display:inline-block;}
+  .n-warn{font-size:11px;color:#e8a795;margin-top:6px;line-height:1.6;}
+
+  .d-btns{display:flex;gap:10px;margin-top:26px;}
+  .d-btns button{
+    flex:1;padding:10px;border-radius:999px;font-size:13px;letter-spacing:2px;color:#fff;
+    display:flex;align-items:center;justify-content:center;gap:7px;transition:filter .2s;
+  }
+  .d-btns svg *{stroke:#fff;}
+  .b-edit{background:var(--pink-deep);}
+  .b-del{background:var(--pink);}
+
+  .edit-box,.set-box{
+    background:var(--card);border:1.5px solid var(--pink-line);border-radius:24px;
+    width:100%;max-height:88vh;overflow-y:auto;padding:24px 26px;position:relative;
+    box-shadow:0 20px 46px rgba(0,0,0,.18);animation:pop .28s ease;
+  }
+  .edit-box{max-width:420px;}
+  .set-box{max-width:560px;}
+  .edit-box::-webkit-scrollbar,.set-box::-webkit-scrollbar{width:6px;}
+  .edit-box::-webkit-scrollbar-thumb,.set-box::-webkit-scrollbar-thumb{background:var(--pink-soft);border-radius:3px;}
+  .e-title{text-align:center;font-size:16px;font-weight:700;letter-spacing:4px;margin-bottom:4px;}
+  .e-sub{text-align:center;color:var(--ink-light);font-size:11px;letter-spacing:3px;margin-bottom:6px;}
+  .f-label{display:block;font-size:11px;color:var(--pink-deep);letter-spacing:3px;font-weight:700;margin:15px 0 7px;}
+  .f-input,.f-area,.f-sel{
+    width:100%;background:var(--bg);border:1.5px solid var(--pink-line);border-radius:11px;padding:9px 12px;
+  }
+  .f-input:focus,.f-area:focus,.f-sel:focus{border-color:var(--pink);}
+  .f-area{resize:vertical;min-height:110px;line-height:1.9;}
+  .up-box{display:flex;align-items:center;gap:12px;}
+  .up-preview{
+    width:70px;height:70px;border-radius:16px;overflow:hidden;flex:none;
+    background:var(--pink-soft);display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--pink-line);
+  }
+  .up-right{flex:1;display:flex;flex-direction:column;gap:8px;}
+  .up-btn{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:1px;
+    background:var(--pink-soft);color:var(--pink-deep);padding:7px 14px;border-radius:999px;align-self:flex-start;
+  }
+  .up-btn svg *{stroke:var(--pink-deep);}
+  .up-clear{font-size:11px;color:var(--ink-light);align-self:flex-start;text-decoration:underline;}
+  .ing-edit{display:flex;gap:7px;margin-bottom:7px;}
+  .ing-edit input{flex:1;background:var(--bg);border:1.5px solid var(--pink-line);border-radius:11px;padding:8px 11px;}
+  .row-del{
+    width:32px;height:32px;flex:none;border-radius:11px;background:var(--pink-soft);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .row-del svg *{stroke:var(--ink);}
+  .row-add{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--pink-soft);color:var(--pink-deep);font-size:12px;letter-spacing:2px;height:34px;border-radius:11px;
+  }
+  .row-add svg *{stroke:var(--pink-deep);}
+  .star-edit{display:flex;gap:7px;}
+  .star-edit svg{cursor:pointer;}
+  .star-edit svg path{fill:var(--pink-line);}
+  .star-edit svg path.on{fill:var(--gold);}
+  .e-save,.set-save{
+    width:100%;background:var(--pink-deep);color:#fff;font-size:13px;letter-spacing:5px;
+    padding:11px;border-radius:999px;margin-top:20px;box-shadow:0 3px 0 var(--pink);
+  }
+  .e-save:active,.set-save:active{transform:translateY(2px);box-shadow:none;}
+  .err{border-color:#e87a95 !important;}
+
+  .sec{padding:16px 0;}
+  .sec+.sec{border-top:1px dashed var(--pink-line);}
+  .sec-h{font-size:13px;font-weight:700;letter-spacing:4px;color:var(--pink-deep);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .mini-label{font-size:11px;color:var(--ink-light);letter-spacing:2px;margin:10px 0 6px;display:block;}
+  .zoom-row{display:flex;align-items:center;gap:12px;}
+  .zoom-row input[type=range]{flex:1;accent-color:var(--pink-deep);}
+  .zoom-val{font-size:12px;color:var(--pink-deep);font-weight:700;width:44px;text-align:right;}
+  .file-name{font-size:11px;color:var(--ink-light);}
+  .ai-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .ai-row .f-input{flex:1;min-width:120px;}
+  .mini-btn{
+    flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;
+    background:var(--pink-soft);color:var(--pink-deep);padding:8px 14px;border-radius:999px;letter-spacing:1px;
+  }
+  .mini-btn.hot{background:var(--pink-deep);color:#fff;}
+  .mini-btn.hot svg *{stroke:#fff;}
+  .ai-status{font-size:11px;margin-top:7px;color:var(--ink-light);min-height:15px;line-height:1.6;}
+  .ai-status.bad{color:#e87a95;}
+  .ai-status.good{color:#7bb889;}
+  .sw{
+    width:26px;height:26px;border-radius:50%;border:2px solid #fff;cursor:pointer;
+    box-shadow:0 0 0 1.5px var(--pink-line);
+  }
+  .sw.on{box-shadow:0 0 0 2.5px var(--pink-deep);}
+  input[type=color]{
+    width:46px;height:30px;border:1.5px solid var(--pink-line);border-radius:9px;
+    background:var(--bg);padding:2px;cursor:pointer;
+  }
+
+  .prog-wrap{display:none;margin-top:10px;height:10px;background:var(--pink-soft);border-radius:999px;overflow:hidden;}
+  .prog-wrap.show{display:block;}
+  .prog-bar{height:100%;width:0;background:var(--pink-deep);border-radius:999px;transition:width .2s ease;}
+  .prog-bar.indet{width:34%;animation:indetMove 1.1s linear infinite;}
+  @keyframes indetMove{0%{margin-left:-34%;}100%{margin-left:100%;}}
+  .prog-text{font-size:11px;color:var(--pink-deep);margin-top:5px;min-height:14px;font-weight:700;}
+
+  .pv-frame{
+    margin-top:12px;height:230px;border:1.5px dashed var(--pink-line);border-radius:16px;
+    background:var(--bg);position:relative;overflow:hidden;
+  }
+  #pvBg{position:absolute;inset:0;background-size:cover;background-position:center;}
+  #pvDim{position:absolute;inset:0;pointer-events:none;background-color:rgba(253,243,240,.3);}
+  .pv-tag{position:absolute;top:8px;left:12px;font-size:10px;letter-spacing:3px;color:var(--ink-light);z-index:3;}
+  .pv-center{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:860px;z-index:2;}
+  .pv-scale{transform-origin:top center;}
+  .pv-ui{pointer-events:none;}
+  .pv-bar{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+</style>
+</head>
+<body>
+<div id="bgDim"></div>
+<div class="wrap">
+  <div class="head">
+    <div class="head-row">
+      <h1 class="site-title" id="siteTitle">我的菜谱</h1>
+      <button class="gear" id="gearBtn" title="设置">
+        <svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke-width="1.8"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="tools">
+    <div class="seg">
+      <button id="c2" title="两列">
+        <svg width="18" height="13" viewBox="0 0 22 16"><rect x="1" y="1" width="8" height="14" rx="4" fill="none" stroke-width="2"/><rect x="13" y="1" width="8" height="14" rx="4" fill="none" stroke-width="2"/></svg>
+      </button>
+      <button id="c3" title="三列">
+        <svg width="21" height="13" viewBox="0 0 26 16"><rect x="1" y="1" width="6" height="14" rx="3" fill="none" stroke-width="2"/><rect x="10" y="1" width="6" height="14" rx="3" fill="none" stroke-width="2"/><rect x="19" y="1" width="6" height="14" rx="3" fill="none" stroke-width="2"/></svg>
+      </button>
+    </div>
+    <button class="btn-add" id="addBtn">
+      <svg width="13" height="13" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+      添加菜谱
+    </button>
+  </div>
+
+  <div id="grid"></div>
+</div>
+
+<div class="overlay" id="ovEdit">
+  <div class="edit-box">
+    <button class="x-btn" data-x="ovEdit"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg></button>
+    <div class="e-title" id="eTitle">添加菜谱</div>
+    <div class="e-sub">RECIPE CARD</div>
+    <label class="f-label">照片 / 实况</label>
+    <div class="up-box">
+      <div class="up-preview" id="upPrev"></div>
+      <div class="up-right">
+        <button class="up-btn" id="upBtn" type="button">
+          <svg width="13" height="13" viewBox="0 0 16 16"><path d="M8 11V3M4.5 6.5L8 3l3.5 3.5M2.5 13.5h11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          选择文件
+        </button>
+        <button class="up-clear" id="upClear" type="button">移除</button>
+        <span class="file-name" id="upName">未选择</span>
+        <input type="file" id="upFile" accept="image/*,video/mp4,video/quicktime,.mov,.mp4,.m4v,.heic,.heif" hidden>
+      </div>
+    </div>
+    <label class="f-label">菜名</label>
+    <input class="f-input" id="eName" placeholder="这道菜叫什么" maxlength="40">
+    <label class="f-label">原料</label>
+    <div id="eIngs"></div>
+    <button class="row-add" id="ingAdd" type="button">
+      <svg width="12" height="12" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+      添加一项原料
+    </button>
+    <label class="f-label">备注</label>
+    <textarea class="f-area" id="eNote" placeholder="做法、步骤、用量（写了克数估算更准）" maxlength="4000"></textarea>
+    <label class="f-label">评价</label>
+    <div class="star-edit" id="eStars"></div>
+    <button class="e-save" id="eSave">保 存</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovDetail">
+  <div class="detail" id="dBox"></div>
+</div>
+
+<div class="overlay" id="ovSet">
+  <div class="set-box">
+    <button class="x-btn" data-x="ovSet"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg></button>
+    <div class="e-title">设 置</div>
+    <div class="e-sub">SETTINGS</div>
+
+    <div class="sec">
+      <div class="sec-h"><svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 1.5l1.6 3.2 3.5.5-2.5 2.4.6 3.5L8 9.4 4.8 11.1l.6-3.5L2.9 5.2l3.5-.5z" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>标题与界面</div>
+      <label class="mini-label">主标题文字</label>
+      <input class="f-input" id="setTitle" placeholder="我的菜谱" maxlength="20">
+      <label class="mini-label">界面大小 <span id="zoomVal" style="color:var(--pink-deep);font-weight:700;">100%</span></label>
+      <div class="zoom-row"><input type="range" id="setZoom" min="70" max="130" step="5" value="100"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke-width="1.5" fill="none"/><circle cx="6" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>美化</div>
+      <label class="mini-label">主题色（整站配色跟随）</label>
+      <div class="ai-row" id="swatchRow">
+        <input type="color" id="setAccent" value="#f2a6bd">
+      </div>
+      <label class="mini-label">标题字号 <span id="tsVal" style="color:var(--pink-deep);font-weight:700;">26px</span></label>
+      <div class="zoom-row"><input type="range" id="setTitleSize" min="16" max="44" step="2" value="26"></div>
+      <label class="mini-label">标题颜色（不动则跟随主题色）</label>
+      <div class="ai-row"><input type="color" id="setTitleColor" value="#b06f8a"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><svg width="15" height="15" viewBox="0 0 16 16"><path d="M3 3.5h10M3 8h10M3 12.5h6" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>字体</div>
+      <label class="mini-label">字体名</label>
+      <input class="f-input" id="setFontName" placeholder="例如 MyFont，留空则自动命名" maxlength="40">
+      <label class="mini-label">字体文件 URL</label>
+      <input class="f-input" id="setFontUrl" placeholder="https://example.com/font.woff2">
+      <label class="mini-label">本地上传</label>
+      <div class="ai-row">
+        <button class="mini-btn" id="setFontBtn" type="button">选择字体文件</button>
+        <button class="mini-btn hot" id="setFontApply" type="button">应用该字体</button>
+        <button class="mini-btn" id="setFontClear" type="button">清除字体</button>
+        <span class="file-name" id="setFileName">未选择</span>
+        <input type="file" id="setFontFile" accept=".ttf,.otf,.ttc,.woff,.woff2,font/*" hidden>
+      </div>
+      <div class="prog-wrap" id="fontProg"><div class="prog-bar" id="fontProgBar"></div></div>
+      <div class="prog-text" id="fontProgText"></div>
+      <div class="ai-status" id="fontStatus"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><svg width="15" height="15" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke-width="1.5" fill="none"/><path d="M2 10l3.5-3.5L9 10l2.5-2.5L14.5 10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="10.5" cy="5.5" r="1.3" stroke-width="1.3" fill="none"/></svg>主题背景</div>
+      <div class="ai-row">
+        <button class="mini-btn" id="setBgBtn" type="button">上传背景</button>
+        <button class="mini-btn" id="setBgClear" type="button">恢复默认</button>
+        <span class="file-name" id="bgFileName">未选择</span>
+        <input type="file" id="setBgFile" accept="image/*,.heic,.heif" hidden>
+      </div>
+      <label class="mini-label">遮罩浓度 <span id="dimVal" style="color:var(--pink-deep);font-weight:700;">30%</span></label>
+      <div class="zoom-row"><input type="range" id="setBgDim" min="0" max="85" step="5" value="30"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="8" cy="8" r="2.6" stroke-width="1.5" fill="none"/></svg>AI 接入</div>
+
+      <label class="mini-label">主 API 地址（匹配原料 + 营养点评）</label>
+      <input class="f-input" id="aiUrl" placeholder="https://api.openai.com/v1">
+      <label class="mini-label">主 API 密钥</label>
+      <div class="ai-row">
+        <input class="f-input" id="aiKey" type="password" placeholder="sk-...">
+        <button class="mini-btn" id="aiEye" type="button">显示</button>
+      </div>
+      <label class="mini-label">主 API 模型</label>
+      <div class="ai-row">
+        <select class="f-input f-sel" id="aiModel"><option value="">请先拉取模型列表</option></select>
+        <button class="mini-btn" id="aiFetch" type="button">拉取模型</button>
+      </div>
+
+      <label class="mini-label">副 API 地址（识图专用：DeepSeek 等文本模型看不了图，填一个多模态模型如 glm-4v / gpt-4o，主API识图失败时自动切换）</label>
+      <input class="f-input" id="ai2Url" placeholder="https://open.bigmodel.cn/api/paas/v4">
+      <label class="mini-label">副 API 密钥</label>
+      <div class="ai-row">
+        <input class="f-input" id="ai2Key" type="password" placeholder="sk-...">
+        <button class="mini-btn" id="ai2Eye" type="button">显示</button>
+      </div>
+      <label class="mini-label">副 API 模型</label>
+      <div class="ai-row">
+        <select class="f-input f-sel" id="ai2Model"><option value="">请先拉取模型列表</option></select>
+        <button class="mini-btn" id="ai2Fetch" type="button">拉取模型</button>
+      </div>
+
+      <label class="mini-label">联网搜索（用于 AI 标注的资料参考）</label>
+      <select class="f-input f-sel" id="setSearch">
+        <option value="0">关闭</option>
+        <option value="1">Wikipedia 资料注入（所有 API 通用）</option>
+        <option value="2">API 自带搜索（智谱 web_search / OpenRouter :online）</option>
+      </select>
+      <div class="ai-status" id="aiStatus"></div>
+    </div>
+
+    <label class="mini-label" style="margin-top:4px;">预览</label>
+    <div class="pv-frame" id="pvFrame">
+      <div id="pvBg"></div>
+      <div id="pvDim"></div>
+      <span class="pv-tag">PREVIEW</span>
+      <div class="pv-center">
+        <div class="pv-scale" id="pvScale">
+          <div class="pv-ui">
+            <div style="display:flex;justify-content:center;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="site-title" id="pvTitle" style="font-size:22px;letter-spacing:6px;">我的菜谱</span>
+                <div class="gear" style="width:36px;height:36px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke-width="1.8"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="pv-bar">
+              <div class="seg">
+                <button class="on"><svg width="18" height="13" viewBox="0 0 22 16"><rect x="1" y="1" width="8" height="14" rx="4" fill="none" stroke-width="2"/><rect x="13" y="1" width="8" height="14" rx="4" fill="none" stroke-width="2"/></svg></button>
+                <button><svg width="21" height="13" viewBox="0 0 26 16"><rect x="1" y="1" width="6" height="14" rx="3" fill="none" stroke-width="2"/><rect x="10" y="1" width="6" height="14" rx="3" fill="none" stroke-width="2"/><rect x="19" y="1" width="6" height="14" rx="3" fill="none" stroke-width="2"/></svg></button>
+              </div>
+              <button class="btn-add"><svg width="13" height="13" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>添加菜谱</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px;">
+              <div class="card"><div class="tape"></div><div class="ph" id="pvPhoto"></div><div class="name">红烧肉</div><div class="stars" id="pvStars"></div></div>
+              <div class="card"><div class="tape"></div><div class="ph" id="pvPhoto2"></div><div class="name">草莓大福</div><div class="stars" id="pvStars2"></div></div>
+              <div class="card"><div class="tape"></div><div class="ph" id="pvPhoto3"></div><div class="name">玉子烧</div><div class="stars" id="pvStars3"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="set-save" id="setSave">保存设置</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var RKEY='recipeNotesV3', SKEY='recipeSettingsV7', CKEY='recipeColsV4', FONT_LS='recipeFontB64', BG_LS='recipeBgB64';
+  var list=[];
+  var S={title:'',zoom:100,accent:'',titleSize:26,titleColor:'',fontName:'',fontUrl:'',bgDim:30,search:'0',
+    api:{url:'',key:'',model:'',noVision:false},api2:{url:'',key:'',model:''}};
+  try{var s0=JSON.parse(localStorage.getItem(SKEY));if(s0){Object.assign(S,s0);if(!S.api)S.api={url:'',key:'',model:'',noVision:false};if(!S.api2)S.api2={url:'',key:'',model:''};}}catch(e){}
+  var editingId=null, editStars=3;
+  var editPhotoKeep=false, editPhotoData=null, editPhotoType='image';
+  var tmpBgData=null, bgDirty=false;
+  var tmpFontData=null, tmpFontIsFile=false;
+  var NUTRI={};
+  var lastDetailId=null;
+  var titleColorTouched=false;
+
+  function saveR(){
+    idbSet('list',list);
+    try{localStorage.setItem(RKEY,JSON.stringify(list));}catch(e){}
+  }
+  function saveS(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  var star='<svg viewBox="0 0 20 20"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>';
+  var plate='<svg width="46" height="46" viewBox="0 0 60 60"><circle cx="30" cy="30" r="21" fill="#fff"/><circle cx="30" cy="30" r="12" fill="#f7c6d4"/><circle cx="22" cy="24" r="3" fill="#fdeef3"/></svg>';
+  function starRow(n){
+    var h='';
+    for(var i=1;i<=5;i++)h+=star.replace('<path ','<path class="'+(i<=n?'on':'')+'" ');
+    return h;
+  }
+
+  /* ============ 颜色 ============ */
+  function hx2rgb(h){h=String(h).replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var n=parseInt(h,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};}
+  function rgb2hx(r,g,b){function f(v){v=Math.max(0,Math.min(255,Math.round(v))).toString(16);return v.length<2?'0'+v:v;}return '#'+f(r)+f(g)+f(b);}
+  function mix(h1,h2,t){var a=hx2rgb(h1),b=hx2rgb(h2);return rgb2hx(a.r+(b.r-a.r)*t,a.g+(b.g-a.g)*t,a.b+(b.b-a.b)*t);}
+  function themeVarsFrom(accent){
+    var r=document.documentElement.style;
+    r.setProperty('--pink',accent);
+    r.setProperty('--pink-deep',mix(accent,'#45283a',0.42));
+    r.setProperty('--pink-soft',mix(accent,'#ffffff',0.85));
+    r.setProperty('--pink-line',mix(accent,'#ffffff',0.62));
+  }
+  function applyThemeS(){
+    themeVarsFrom(S.accent||'#f2a6bd');
+    var t=document.getElementById('siteTitle');
+    t.style.fontSize=(S.titleSize||26)+'px';
+    t.style.color=S.titleColor||'';
+  }
+  function applyThemeLive(){
+    var acc=document.getElementById('setAccent').value||'#f2a6bd';
+    themeVarsFrom(acc);
+    var ts=parseInt(document.getElementById('setTitleSize').value,10)||26;
+    var tc=document.getElementById('setTitleColor').value||'';
+    var t=document.getElementById('siteTitle');
+    t.style.fontSize=ts+'px';t.style.color=tc;
+    document.getElementById('tsVal').textContent=ts+'px';
+    var pv=document.getElementById('pvTitle');
+    pv.style.fontSize=Math.max(16,ts*0.85)+'px';pv.style.color=tc;
+  }
+  var SWATCHES=['#f2a6bd','#e88a9a','#b79fe0','#8fb8e8','#93c9a4','#f0b060','#e87a6f','#c9a06e'];
+  function buildSwatches(){
+    var row=document.getElementById('swatchRow');
+    SWATCHES.forEach(function(c){
+      var b=document.createElement('button');
+      b.type='button';b.className='sw';b.style.background=c;b.title=c;
+      b.onclick=function(){
+        document.getElementById('setAccent').value=c;
+        row.querySelectorAll('.sw').forEach(function(x){x.classList.remove('on');});
+        b.classList.add('on');
+        applyThemeLive();
+      };
+      row.appendChild(b);
+    });
+  }
+
+  /* ============ 食物库（《中国食物成分表》常见食物整理） ============ */
+  var FOODS=[
+    ['米饭(熟)',116,2.6,0.3,25.9],['大米(生)',346,7.4,0.8,77.9],['面条(熟)',110,3.9,0.4,22],
+    ['面粉',366,11.2,1.5,73.6],['馒头',223,7,1.1,47],['面包',313,8.3,5.1,58.6],
+    ['鸡蛋',144,13.3,8.8,2.8],['鸡蛋白',60,11.6,0.1,3.1],
+    ['鸡胸肉',133,19.4,5,2.5],['鸡腿肉',181,16,13,0],['鸡翅',194,17.4,11.8,4.6],
+    ['猪肉(瘦)',143,20.3,6.2,1.5],['五花肉',508,8.5,53,0],['猪排骨',278,16.7,23.1,0],['猪肝',129,19.3,3.5,5],
+    ['牛肉(瘦)',106,20.2,2.3,1.2],['牛腩',332,17.1,29.3,0],['羊肉',203,19,14.1,0],['鸭肉',240,15.5,19.7,0.2],
+    ['三文鱼',139,17.2,7.8,0],['带鱼',127,17.7,4.9,3.1],['金枪鱼',116,24,1,0],
+    ['虾',93,18.6,0.8,2.8],['虾仁',48,10.4,0.7,0],['蟹肉',62,11.6,1.1,1.1],['鱿鱼',75,17,0.8,0],['生蚝',73,5.3,2.1,8.2],['蛤蜊',62,10.1,1.1,2.8],
+    ['豆腐',82,8.1,3.7,4.2],['豆腐干',140,16,4,10],['豆腐皮',409,17,22,12],['豆浆',31,3,1.6,1.2],
+    ['牛奶',54,3,3.2,3.4],['酸奶',72,2.5,2.7,9.3],['奶酪',328,25.7,23.5,3.5],['奶油',350,2,35,3],
+    ['土豆',77,2,0.2,17.2],['红薯',99,1.1,0.2,24.7],['山药',57,1.9,0.2,12.4],['芋头',79,2.2,0.2,18.1],['莲藕',73,1.9,0.2,16.4],
+    ['玉米(鲜)',112,4,1.2,22.8],['南瓜',23,0.7,0.1,5.3],
+    ['西红柿',20,0.9,0.2,4],['黄瓜',16,0.8,0.2,2.9],['白菜',20,1.5,0.1,3.2],['小白菜',17,1.5,0.3,2.7],
+    ['菠菜',28,2.6,0.3,4.5],['生菜',16,1.4,0.2,2.1],['西兰花',36,4.1,0.6,4.3],['菜花',26,2.1,0.2,4.6],
+    ['胡萝卜',39,1,0.2,8.8],['白萝卜',23,0.9,0.1,5],['洋葱',40,1.1,0.2,9],
+    ['大蒜',128,4.5,0.2,27.6],['生姜',46,1.3,0.6,10.3],['大葱',33,1.7,0.3,6.5],
+    ['香菇(鲜)',26,2.2,0.3,5.2],['蘑菇',24,2.7,0.1,4.1],['金针菇',32,2.4,0.4,6],['木耳(水发)',27,1.5,0.2,6],['海带',13,1.2,0.1,2.1],['紫菜(干)',250,26.7,1.1,44],
+    ['茄子',23,1,0.2,4.9],['青椒',22,1.4,0.3,5.4],['豆芽',18,2.1,0.1,2.6],['四季豆',28,2,0.4,5.7],
+    ['芹菜',20,1.2,0.2,4.5],['韭菜',26,1.4,0.4,4.6],['苦瓜',22,1,0.1,4.9],['冬瓜',12,0.4,0.2,2.6],['丝瓜',20,1,0.2,4.2],['西葫芦',19,0.8,0.2,3.8],
+    ['苹果',53,0.2,0.2,13.7],['香蕉',93,1.4,0.2,22],['草莓',32,1,0.2,7.1],['橙子',48,0.8,0.2,11.1],
+    ['葡萄',44,0.5,0.2,10.3],['西瓜',26,0.6,0.1,5.8],['芒果',35,0.6,0.2,8.3],['桃',42,0.6,0.1,10.9],
+    ['梨',44,0.4,0.2,11.6],['菠萝',44,0.5,0.1,10.8],['猕猴桃',61,0.8,0.6,14.5],['蓝莓',57,0.7,0.3,14.5],
+    ['白糖',400,0,0,99.9],['食盐',0,0,0,0],['酱油',63,5.6,0.1,10.1],['醋',31,2.1,0.3,4.9],
+    ['食用油',899,0,99.9,0],['橄榄油',899,0,99.9,0],['猪油',897,0,99.1,0],['黄油',888,1.4,98,0],['芝麻油',898,0,99.7,0],
+    ['淀粉',346,1.2,0.1,85],['蜂蜜',321,0.4,1.9,75.6],
+    ['花生',563,24.8,44.3,16.2],['核桃',646,14.9,58.8,9.6],['芝麻',520,18,45,21],['腰果',553,17.3,36.7,41.6],['杏仁',578,22.5,45.4,23.9],
+    ['红豆',309,20.2,0.6,55.7],['绿豆',316,21.6,0.8,62],['黄豆',359,35,16,34.2],
+    ['粉丝',338,0.8,0.2,82],['年糕',165,3.3,0.6,35],
+    ['巧克力',586,4.3,40.1,51.9],['饼干',435,9,12.7,71],['蛋糕',348,8.6,5.1,67],
+    ['火腿',212,16,14,11],['培根',541,37,42,1.6],['香肠',508,24,40.5,11]
+  ];
+  var ALIAS={
+    '番茄':'西红柿','柿子':'西红柿','蛋':'鸡蛋','蛋清':'鸡蛋白','蛋白':'鸡蛋白','鸡蛋清':'鸡蛋白','蛋黄':'鸡蛋',
+    '糖':'白糖','砂糖':'白糖','冰糖':'白糖','油':'食用油','花生油':'食用油','大豆油':'食用油','玉米油':'食用油','调和油':'食用油','色拉油':'食用油','菜籽油':'食用油','葵花籽油':'食用油',
+    '盐':'食盐','瘦肉':'猪肉(瘦)','里脊':'猪肉(瘦)','猪里脊':'猪肉(瘦)','肉末':'猪肉(瘦)','肉糜':'猪肉(瘦)','肉丝':'猪肉(瘦)','肉片':'猪肉(瘦)',
+    '排骨':'猪排骨','肋排':'猪排骨','小排':'猪排骨','牛肉':'牛肉(瘦)','牛里脊':'牛肉(瘦)','肥牛':'牛腩','牛排':'牛腩',
+    '鸡肉':'鸡腿肉','琵琶腿':'鸡腿肉','鸡全腿':'鸡腿肉','鸡排':'鸡胸肉','鸡柳':'鸡胸肉','鸡丁':'鸡胸肉',
+    '鱼':'带鱼','鲈鱼':'带鱼','黄花鱼':'带鱼','鲫鱼':'带鱼','草鱼':'带鱼','鱼片':'带鱼',
+    '基围虾':'虾','大虾':'虾','鲜虾':'虾','河虾':'虾','明虾':'虾','螃蟹':'蟹肉','大闸蟹':'蟹肉','蟹':'蟹肉',
+    '马铃薯':'土豆','地瓜':'红薯','番薯':'红薯','紫薯':'红薯','藕':'莲藕',
+    '青瓜':'黄瓜','角瓜':'西葫芦','上海青':'小白菜','青菜':'小白菜','大白菜':'白菜','娃娃菜':'白菜','卷心菜':'白菜','圆白菜':'白菜','油麦菜':'生菜',
+    '西芹':'芹菜','香芹':'芹菜','红萝卜':'胡萝卜','萝卜':'白萝卜','香菇':'香菇(鲜)','冬菇':'香菇(鲜)','平菇':'蘑菇','口蘑':'蘑菇',
+    '木耳':'木耳(水发)','昆布':'海带','蒜':'大蒜','蒜头':'大蒜','姜':'生姜','姜片':'生姜','葱花':'大葱','小葱':'大葱','香葱':'大葱',
+    '生粉':'淀粉','玉米淀粉':'淀粉','生抽':'酱油','老抽':'酱油','味极鲜':'酱油','蚝油':'酱油','陈醋':'醋','香醋':'醋','米醋':'醋','白醋':'醋',
+    '米':'大米(生)','香米':'大米(生)','糯米':'大米(生)','面':'面条(熟)','挂面':'面条(熟)','拉面':'面条(熟)','意面':'面条(熟)','泡面':'面条(熟)',
+    '吐司':'面包','纯牛奶':'牛奶','鲜奶':'牛奶','芝士':'奶酪','腐竹':'豆腐皮','千张':'豆腐皮','豆皮':'豆腐皮','豆干':'豆腐干','香干':'豆腐干','嫩豆腐':'豆腐','老豆腐':'豆腐',
+    '豆角':'四季豆','豇豆':'四季豆','粉条':'粉丝','宽粉':'粉丝','腊肠':'香肠','火腿肠':'香肠','花生米':'花生','辣椒':'青椒','尖椒':'青椒','彩椒':'青椒',
+    '玉米':'玉米(鲜)','海带丝':'海带','韭黄':'韭菜','贝贝南瓜':'南瓜','提子':'葡萄','奇异果':'猕猴桃','车厘子':'桃','哈密瓜':'西瓜'
+  };
+  var CNUM={'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'半':0.5};
+  function toNum(s){
+    if(/^[0-9]+(\.[0-9]+)?$/.test(s))return parseFloat(s);
+    if(CNUM[s]!=null)return CNUM[s];
+    if(s==='十')return 10;
+    var m=s.match(/^([一二三四五六七八九])十([一二三四五六七八九])?$/);
+    if(m)return CNUM[m[1]]*10+(m[2]?CNUM[m[2]]:0);
+    return null;
+  }
+  function unitGrams(fn,u){
+    if(u==='斤')return 500;if(u==='两')return 50;
+    if(u==='克'||u==='g'||u==='毫升'||u==='ml')return 1;
+    if(u==='公斤'||u==='kg'||u==='千克')return 1000;
+    if(u==='勺'){if(/盐/.test(fn))return 5;if(/糖/.test(fn))return 10;if(/酱油|蚝油/.test(fn))return 12;if(/醋/.test(fn))return 10;if(/油/.test(fn))return 15;return 10;}
+    if(u==='个'||u==='颗'||u==='只'||u==='枚'){
+      if(/鸡蛋/.test(fn))return 50;if(/西红柿/.test(fn))return 150;if(/土豆/.test(fn))return 120;
+      if(/洋葱/.test(fn))return 200;if(/鸡翅/.test(fn))return 60;if(/鸡腿/.test(fn))return 120;
+      if(/虾/.test(fn))return 20;if(/香菇/.test(fn))return 20;if(/馒头/.test(fn))return 100;
+      if(/苹果|桃|梨|猕猴桃/.test(fn))return 150;if(/香蕉/.test(fn))return 100;return 100;
+    }
+    if(u==='根'){if(/黄瓜/.test(fn))return 200;if(/萝卜|山药/.test(fn))return 150;if(/香蕉/.test(fn))return 100;if(/大葱/.test(fn))return 30;if(/玉米/.test(fn))return 200;return 100;}
+    if(u==='片'){if(/生姜/.test(fn))return 3;if(/大葱/.test(fn))return 10;if(/肉/.test(fn))return 15;if(/面包/.test(fn))return 30;return 10;}
+    if(u==='朵')return 20;
+    if(u==='块'){if(/豆腐/.test(fn)&&!/干/.test(fn))return 150;if(/排骨/.test(fn))return 30;return 50;}
+    if(u==='碗'||u==='杯'){if(/米饭/.test(fn))return 200;if(/面条/.test(fn))return 250;if(/牛奶|酸奶|豆浆/.test(fn))return 250;return 200;}
+    if(u==='瓶'){if(/酱油|醋/.test(fn))return 15;if(/牛奶|酸奶/.test(fn))return 250;return 500;}
+    if(u==='袋'||u==='包')return 100;
+    if(u==='条'){if(/鱼/.test(fn))return 300;return 100;}
+    if(u==='盒'){if(/牛奶|酸奶|豆腐/.test(fn))return 250;return 150;}
+    return null;
+  }
+  function findAmountInNote(name,note){
+    if(!note||!name)return null;
+    var segs=note.split(/[，,。；;！!？?\n]+/);
+    var U='斤|两|公斤|kg|千克|克|g|ml|毫升|勺|个|颗|只|枚|根|片|朵|块|碗|杯|瓶|袋|包|条|盒';
+    var N='[0-9]+(?:\\.[0-9]+)?|半|[一二两三四五六七八九十]+';
+    for(var i=0;i<segs.length;i++){
+      var s=segs[i];if(s.indexOf(name)<0)continue;
+      var m1=s.match(new RegExp('('+N+')\\s*('+U+')\\s*'+name));
+      if(m1){var n1=toNum(m1[1]),u1=unitGrams(name,m1[2]);if(n1!=null&&u1&&n1*u1>0)return Math.round(n1*u1);}
+      var m2=s.match(new RegExp(name+'[^0-9]{0,6}('+N+')\\s*('+U+')'));
+      if(m2){var n2=toNum(m2[1]),u2=unitGrams(name,m2[2]);if(n2!=null&&u2&&n2*u2>0)return Math.round(n2*u2);}
+      var m3=s.match(new RegExp('('+N+')\\s*(克|g|公斤|kg|千克|斤|两|ml|毫升)'));
+      if(m3){var n3=toNum(m3[1]);var u3={'克':1,'g':1,'公斤':1000,'kg':1000,'千克':1000,'斤':500,'两':50,'ml':1,'毫升':1}[m3[2]];if(n3!=null&&u3&&n3*u3>0)return Math.round(n3*u3);}
+    }
+    return null;
+  }
+  function cleanIng(s){
+    var s2=String(s||'').toLowerCase().trim()
+      .replace(/^[0-9半一二两三四五六七八九十百]+\s*(斤|两|克|g|公斤|kg|个|颗|只|枚|根|片|块|朵|勺|碗|杯|瓶|袋|包|盒|条|大|小|中|新鲜|适量|少许)*\s*/,'')
+      .replace(/(适量|少许|若干)$/,'').trim();
+    return s2||String(s||'').toLowerCase().trim();
+  }
+  function matchFoodLocal(ing){
+    var t=cleanIng(ing);if(!t)return -1;var i;
+    if(ALIAS[t]){for(i=0;i<FOODS.length;i++)if(FOODS[i][0]===ALIAS[t])return i;}
+    for(i=0;i<FOODS.length;i++)if(t===FOODS[i][0].toLowerCase())return i;
+    for(var k in ALIAS){if(k.length>=2&&t.indexOf(k)>=0){for(i=0;i<FOODS.length;i++)if(FOODS[i][0]===ALIAS[k])return i;}}
+    for(i=0;i<FOODS.length;i++){var n=FOODS[i][0].toLowerCase();if(n.length>=2&&t.indexOf(n)>=0)return i;}
+    if(t.length>=2){for(i=0;i<FOODS.length;i++){var n2=FOODS[i][0].toLowerCase();if(n2.indexOf(t)>=0)return i;}}
+    if(t.length===1){for(i=0;i<FOODS.length;i++){if(FOODS[i][0].indexOf(t)>=0&&FOODS[i][0].length<=4)return i;}}
+    return -1;
+  }
+  function defaultGrams(fn){
+    if(/食用油|橄榄油|芝麻油|猪油/.test(fn))return 15;
+    if(/食盐/.test(fn))return 4;if(/白糖/.test(fn))return 15;
+    if(/酱油/.test(fn))return 12;if(/醋/.test(fn))return 10;
+    if(/鸡蛋/.test(fn))return 50;if(/大蒜|生姜|大葱/.test(fn))return 10;
+    if(/菠菜|韭菜|生菜|小白菜|白菜|豆芽|芹菜/.test(fn))return 300;
+    if(/西红柿|土豆|茄子|青椒|胡萝卜|西兰花|南瓜|黄瓜|冬瓜|丝瓜|苦瓜|西葫芦|菜花|白萝卜|莲藕|四季豆|洋葱/.test(fn))return 200;
+    if(/五花肉|猪排骨|牛腩|羊肉/.test(fn))return 300;
+    if(/猪肉|牛肉|鸡胸|鸡腿|鸡翅|鸭肉|带鱼|三文鱼|虾|鱿鱼|蟹|蛤蜊|生蚝/.test(fn))return 200;
+    if(/米饭|面条|馒头|面包|年糕|粉丝/.test(fn))return 200;
+    if(/大米|面粉/.test(fn))return 150;
+    if(/牛奶|酸奶|豆浆/.test(fn))return 250;
+    if(/豆腐/.test(fn))return 150;
+    if(/苹果|香蕉|草莓|橙子|葡萄|西瓜|芒果|桃|梨|菠萝|猕猴桃|蓝莓/.test(fn))return 150;
+    if(/花生|核桃|芝麻|腰果|杏仁/.test(fn))return 20;
+    if(/香菇|蘑菇|金针菇|木耳|海带|紫菜/.test(fn))return 50;
+    return 100;
+  }
+  function calcItem(fi,grams){
+    var f=FOODS[fi],k=grams/100;
+    return {food:f[0],grams:grams,kcal:f[1]*k,p:f[2]*k,f:f[3]*k,c:f[4]*k};
+  }
+  function smartOne(ing,note){
+    var fi=matchFoodLocal(ing);if(fi<0)return null;
+    var fname=FOODS[fi][0],grams=null;
+    var m=String(ing).match(/([0-9]+(?:\.[0-9]+)?)\s*(克|g|公斤|kg|千克|斤|两|ml|毫升)/);
+    if(m){var u={'克':1,'g':1,'公斤':1000,'kg':1000,'千克':1000,'斤':500,'两':50,'ml':1,'毫升':1}[m[2]];var v=parseFloat(m[1])*u;if(v>0)grams=Math.round(v);}
+    if(grams==null)grams=findAmountInNote(cleanIng(ing),note);
+    if(grams==null){var al=ALIAS[cleanIng(ing)];if(al)grams=findAmountInNote(al,note);}
+    if(grams==null)grams=defaultGrams(fname);
+    return {ing:ing,item:calcItem(fi,grams),why:'本地估算约'+grams+'g'};
+  }
+  function localEstimate(ings,note){
+    return ings.map(function(g){return smartOne(g,note);}).filter(Boolean);
+  }
+  function sumNutri(rows){
+    var t={kcal:0,p:0,f:0,c:0};
+    rows.forEach(function(r){t.kcal+=r.item.kcal;t.p+=r.item.p;t.f+=r.item.f;t.c+=r.item.c;});
+    t.kcal=Math.round(t.kcal);t.p=Math.round(t.p*10)/10;t.f=Math.round(t.f*10)/10;t.c=Math.round(t.c*10)/10;
+    return t;
+  }
+  function aiReady(){return !!(S.api.url&&S.api.key&&S.api.model);}
+  function api2ok(){return !!(S.api2&&S.api2.url&&S.api2.key&&S.api2.model);}
+  function providerKind(url){
+    url=String(url||'');
+    if(/bigmodel|chatglm|zhipu/i.test(url))return 'zhipu';
+    if(/openrouter/i.test(url))return 'openrouter';
+    return 'other';
+  }
+
+  function makeThumb(src,cb){
+    var img=new Image();
+    img.onload=function(){
+      var sc=Math.min(1,1024/Math.max(img.width,img.height));
+      var cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(img.width*sc));
+      cv.height=Math.max(1,Math.round(img.height*sc));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      cb(cv.toDataURL('image/jpeg',.85));
+    };
+    img.onerror=function(){cb(null);};
+    img.src=src;
+  }
+
+  /* ============ 通用对话调用 ============ */
+  function chatCall(cfg,messages,extra,cb){
+    var body={model:cfg.model,temperature:0,messages:messages};
+    if(cfg.maxTokens)body.max_tokens=cfg.maxTokens;
+    if(extra){for(var k in extra){if(k.charAt(0)!=='_')body[k]=extra[k];}}
+    fetch(cfg.url.replace(/\/+$/,'')+'/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},
+      body:JSON.stringify(body)
+    }).then(function(res){
+      if(!res.ok){return res.text().then(function(t){throw new Error('HTTP '+res.status+(t?' '+t.slice(0,140):''));});}
+      return res.json();
+    }).then(function(j){
+      var txt=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+      if(!txt)throw new Error('模型返回空内容');
+      cb(null,txt);
+    }).catch(function(e){cb(e);});
+  }
+
+  /* ============ Wikipedia 搜索（CORS 可用） ============ */
+  function wikiSearch(q,cb){
+    fetch('https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=2')
+      .then(function(r){return r.json();})
+      .then(function(j){
+        var hits=(j.query&&j.query.search)||[];
+        if(!hits.length){cb('');return;}
+        var titles=hits.slice(0,2).map(function(h){return h.title;});
+        return fetch('https://zh.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&format=json&origin=*&titles='+encodeURIComponent(titles.join('|')))
+          .then(function(r){return r.json();})
+          .then(function(j2){
+            var pages=(j2.query&&j2.query.pages)||{};
+            var parts=Object.keys(pages).map(function(k){return pages[k].title+'：'+String(pages[k].extract||'').slice(0,400);});
+            cb(parts.join('\n').slice(0,1200));
+          });
+      })
+      .catch(function(){cb('');});
+  }
+
+  /* ============ 第一步：匹配（照片走副API兜底） ============ */
+  var MATCH_SYS='你是营养估算匹配器。\n'
+    +'任务：结合菜品照片（若有）、备注文字和原料清单，把每项原料匹配到食物库编号，并估计实际用量克数。\n'
+    +'只输出一个JSON对象，禁止任何其他文字或markdown，格式：\n'
+    +'{"items":[{"foodId":编号,"grams":克数,"why":"该项克数的依据，一句话"}]}\n'
+    +'规则：\n'
+    +'1.items 必须与原料清单顺序一一对应、数量完全相同，一项都不能少。\n'
+    +'2.foodId 必须是食物库中存在的编号；确实无匹配写 null，并在why里说明。\n'
+    +'3.备注中写明的用量必须严格采用并写进why。例：备注"两颗鸡蛋"→grams=100,why="备注两颗鸡蛋，1个约50g"。\n'
+    +'4.常识换算：鸡蛋1个50g，番茄1个150g，土豆1个120g，1勺糖10g，1勺盐5g，1勺油15g，1勺酱油12g，1碗米饭200g。\n'
+    +'5.备注没写用量的：照片能看出分量就按照片估，否则按常见用量（叶菜300-400g，块茎200-300g，肉类150-300g，油10-15g，调味料8-12g）。\n'
+    +'6.禁止编造营养数值，营养由系统计算。';
+
+  function buildMatchMsgs(r,photo){
+    var foodList=FOODS.map(function(f,i){return i+'='+f[0];}).join('、');
+    var note=(r.note||'').slice(0,600);
+    var userText='食物库：'+foodList+'\n原料：'+r.ings.join('、')+(note?'\n备注：'+note:'\n备注：（无）');
+    if(photo){
+      return [{role:'system',content:MATCH_SYS},
+        {role:'user',content:[{type:'text',text:userText},{type:'image_url',image_url:{url:photo}}]}];
+    }
+    return [{role:'system',content:MATCH_SYS},{role:'user',content:userText}];
+  }
+  function parseMatch(txt,r,note){
+    var t=String(txt).replace(/json|/g,'').trim();
+    var obj=null;
+    var m=t.match(/\{[\s\S]*\}/);
+    if(m){try{obj=JSON.parse(m[0]);}catch(e){}}
+    if(!(obj&&Array.isArray(obj.items))){
+      var ma=t.match(/\[[\s\S]*\]/);
+      if(ma){try{obj={items:JSON.parse(ma[0])};}catch(e){}}
+    }
+    if(!obj||!Array.isArray(obj.items))throw new Error('模型未按格式返回');
+    var rows=[];
+    r.ings.forEach(function(g,ix){
+      var o=obj.items[ix];
+      if(o&&typeof o.foodId==='number'&&o.foodId>=0&&o.foodId<FOODS.length&&isFinite(o.foodId)){
+        var grams=Math.min(2000,Math.max(1,Math.round(o.grams)||100));
+        rows.push({ing:g,item:calcItem(o.foodId,grams),why:o.why||''});
+      }else{
+        var sm=smartOne(g,note);
+        if(sm)rows.push(sm);
+      }
+    });
+    if(!rows.length)throw new Error('没有可用的匹配结果');
+    return rows;
+  }
+  function runMatcher(r,photo,cb){
+    var note=(r.note||'').slice(0,600);
+    function tryOne(cfg,usePhoto,done2){
+      chatCall({url:cfg.url,key:cfg.key,model:cfg.model,maxTokens:900},
+        buildMatchMsgs(r,usePhoto?photo:null),null,function(err,txt){
+          if(err){done2(err);return;}
+          try{done2(null,parseMatch(txt,r,note));}catch(e){done2(e);}
+        });
+    }
+    function finishText(){
+      tryOne(S.api,false,function(e3,rows3){
+        if(e3){cb(e3,null,false);return;}
+        cb(null,rows3,false);
+      });
+    }
+    if(photo&&!S.api.noVision){
+      tryOne(S.api,true,function(e1,rows1){
+        if(!e1){cb(null,rows1,true);return;}
+        var imgErr=/image|图片|vision|multimodal|不支持|content/i.test(String(e1.message||''));
+        if(api2ok()){
+          tryOne(S.api2,true,function(e2,rows2){
+            if(!e2){S.api.noVision=true;saveS();cb(null,rows2,true);return;}
+            if(imgErr){S.api.noVision=true;saveS();}
+            finishText();
+          });
+        }else{
+          if(imgErr){S.api.noVision=true;saveS();}
+          finishText();
+        }
+      });
+    }else if(photo&&S.api.noVision&&api2ok()){
+      tryOne(S.api2,true,function(e2,rows2){
+        if(!e2){cb(null,rows2,true);return;}
+        finishText();
+      });
+    }else{
+      finishText();
+    }
+  }
+
+  /* ============ 第二步：AI 点评（结构固定，数字全部来自系统计算） ============ */
+  var COMMENT_SYS='你是营养点评员。所有营养数字由系统按《中国食物成分表》数据计算得出，你只做解读，禁止改动或编造任何数字。\n'
+    +'只输出一个JSON对象，禁止任何其他文字或markdown：\n'
+    +'{"nutrition":"营养价值简述","benefit":"可以补充身体的什么营养或好处","effect":"经常吃会怎么样（长期影响）","positive":"正面评价","negative":"负面评价，必须写具体问题如脂肪/钠/糖偏高、营养单一等","advice":"食用建议"}\n'
+    +'按整道菜2-3人份说明，语言通俗口语化，每项1-2句。';
+
+  function parseComment(txt){
+    var t=String(txt).replace(/json|/g,'').trim();
+    var m=t.match(/\{[\s\S]*\}/);
+    if(!m)return null;
+    try{
+      var o=JSON.parse(m[0]);
+      if(o&&(o.nutrition||o.positive||o.negative||o.benefit))return o;
+    }catch(e){}
+    return null;
+  }
+  function makeComment(r,rows,photoUsed,cb){
+    var tot=sumNutri(rows);
+    var itemsLine=rows.map(function(x){return x.ing+'→'+x.item.food+' '+x.item.grams+'g≈'+Math.round(x.item.kcal)+'kcal';}).join('；');
+    var userText='菜名：'+r.name
+      +'\n系统计算结果（整道菜）：热量'+tot.kcal+'kcal，蛋白质'+tot.p+'g，脂肪'+tot.f+'g，碳水'+tot.c+'g'
+      +'\n明细：'+itemsLine;
+    var msgs=[{role:'system',content:COMMENT_SYS},{role:'user',content:userText}];
+    var afterSearch=function(searchTxt){
+      if(searchTxt)msgs[1].content+='\n网络资料（仅供参考，不得照抄数字）：'+searchTxt;
+      var extra=null, model=S.api.model;
+      if(S.search==='2'){
+        var k=providerKind(S.api.url);
+        if(k==='openrouter')model=S.api.model+':online';
+        else if(k==='zhipu')extra={web_search:{enable:true}};
+      }
+      chatCall({url:S.api.url,key:S.api.key,model:model,maxTokens:700},msgs,extra,function(err,txt){
+        if(!err){
+          var obj=parseComment(txt);
+          if(obj){cb(null,obj);return;}
+        }
+        if(api2ok()){
+          chatCall({url:S.api2.url,key:S.api2.key,model:S.api2.model,maxTokens:700},msgs,null,function(err2,txt2){
+            if(!err2){
+              var o2=parseComment(txt2);
+              if(o2){cb(null,o2);return;}
+            }
+            cb(err||err2||new Error('点评解析失败'));
+          });
+        }else{
+          cb(err||new Error('点评解析失败'));
+        }
+      });
+    };
+    if(S.search==='1'){
+      wikiSearch(r.name+' 营养',afterSearch);
+    }else{
+      afterSearch('');
+    }
+  }
+  function localComment(r,tot){
+    var kcal=Math.round(tot.kcal);
+    var share=Math.round(tot.kcal/2000*100);
+    var s='';
+    s+='营养价值：按《中国食物成分表》数据计算，整道菜约 '+kcal+' kcal（约占成人一日所需的 '+share+'%），蛋白质 '+tot.p+'g、脂肪 '+tot.f+'g、碳水 '+tot.c+'g（2-3人份）。';
+    s+='可补充：主要提供能量'+(tot.p>=15?'与优质蛋白质，有助于肌肉维持和饱腹':'与少量蛋白质')+'。';
+    s+='长期影响：'+(tot.f>=25?'脂肪摄入偏高，经常吃需注意体重与血脂。':(tot.kcal>=800?'单次热量不低，建议分餐。':'营养结构较均衡，适量食用没有问题。'));
+    s+='正面：'+(tot.p>=15?'蛋白质含量不错，搭配主食就是完整的一餐。':'热量来源清晰，方便安排全天饮食。');
+    s+='负面：'+(tot.f>=25?'脂肪占比高，减脂期要控制份量。':(tot.c>=80?'碳水偏高，血糖敏感人群注意。':'各项指标没有明显短板，注意别放太多盐。'));
+    s+='建议：'+(tot.f>=25?'搭配绿叶蔬菜、少放油，一周别超过两三次。':'均衡搭配主食和蔬菜即可，注意全天总热量。');
+    return s;
+  }
+
+  /* ============ 估算总控 ============ */
+  function runNutri(rid){
+    var r=list.find(function(x){return x.id===rid;});
+    if(!r)return;
+    var btn=document.getElementById('nRunBtn');
+    if(btn){btn.classList.add('busy');btn.innerHTML='正在估算…';}
+    var finish=function(rows,comment,byAI,photoUsed){
+      r.nutri={byAI:byAI,comment:comment,items:rows,tot:sumNutri(rows),photoUsed:photoUsed};
+      NUTRI[rid]=r.nutri;
+      idbSet('nutri_'+rid,r.nutri);
+      saveR();
+      openDetail(rid);
+    };
+    if(aiReady()){
+      idbGet('photo_'+r.id).then(function(pd){
+        var photo=(pd&&r.photoType!=='video')?pd:null;
+        runMatcher(r,photo,function(err,rows,photoUsed){
+          if(err||!rows||!rows.length){
+            var local=localEstimate(r.ings,r.note);
+            if(local.length){
+              finish(local,'AI 匹配失败（'+((err&&err.message)||'未知错误')+'），以下为本地关键词匹配结果。在备注里写明用量会更准确。\n'+localComment(r,sumNutri(local)),false,false);
+              return;
+            }
+            if(btn)btn.classList.remove('busy');
+            var w=document.getElementById('nWarn');
+            if(w)w.textContent='估算失败：'+((err&&err.message)||'原料无法匹配');
+            return;
+          }
+          makeComment(r,rows,photoUsed,function(cerr,comment){
+            var c=comment||localComment(r,sumNutri(rows));
+            if(cerr&&apiReady()){c='（点评生成失败：'+cerr.message+'）\n'+c;}
+            finish(rows,c,true,photoUsed);
+          });
+        });
+      });
+    }else{
+      var local=localEstimate(r.ings,r.note);
+      if(local.length){
+        finish(local,'本地关键词匹配估算（未配置 AI）。在备注里写明用量（如"鸡蛋2个"）会更准确。\n'+localComment(r,sumNutri(local)),false,false);
+      }else{
+        if(btn)btn.classList.remove('busy');
+        var w2=document.getElementById('nWarn');
+        if(w2)w2.textContent='原料无法匹配到食物库';
+      }
+    }
+  }
+
+  function commentHTML(n,r){
+    if(!n.comment)return '';
+    var extra='';
+    if(r&&r.hasPhoto&&r.photoType!=='video'&&n.photoUsed===false){
+      extra='<div class="n-photo-note">照片未参与识别：当前主API为纯文本模型。在设置里配置「副API（识图专用）」后重新估算即可用上看图。</div>';
+    }
+    var c=n.comment;
+    if(typeof c==='string'){
+      return '<div class="n-ai"><div class="n-ai-h">AI 标注</div><div class="n-ai-txt">'+esc(c)+'</div>'+extra+'</div>';
+    }
+    var rows=[['营养价值',c.nutrition],['可补充',c.benefit],['长期影响',c.effect],['正面',c.positive],['负面',c.negative],['建议',c.advice]];
+    var h='';
+    rows.forEach(function(p){
+      if(p[1])h+='<div class="n-ai-row"><b>'+p[0]+'</b>'+esc(p[1])+'</div>';
+    });
+    return '<div class="n-ai"><div class="n-ai-h">AI 标注</div>'+h+extra+'</div>';
+  }
+
+  function nutSectionHTML(r){
+    var h='<div class="d-sec"><h4>营养成分估算</h4>';
+    if(!r.ings.length){h+='<div class="muted">先记录原料，才能估算营养</div></div>';return h;}
+    if(r.nutri){
+      var n=r.nutri;
+      h+='<div style="margin-top:2px;">';
+      n.items.forEach(function(it){
+        h+='<div class="n-item"><span class="n-ing">'+esc(it.ing)+'</span>'
+          +'<span class="n-map">'+esc(it.item.food)+' ×'+it.item.grams+'g</span>'
+          +'<span class="n-kcal">'+Math.round(it.item.kcal)+' kcal</span></div>';
+        if(it.why)h+='<div class="n-why">'+esc(it.why)+'</div>';
+      });
+      h+='</div><div class="n-total">'
+        +'<div><b>'+n.tot.kcal+'</b><span>热量 kcal</span></div>'
+        +'<div><b>'+n.tot.p+'</b><span>蛋白质 g</span></div>'
+        +'<div><b>'+n.tot.f+'</b><span>脂肪 g</span></div>'
+        +'<div><b>'+n.tot.c+'</b><span>碳水 g</span></div>'
+        +'</div>';
+      h+=commentHTML(n,r);
+      h+='<span class="n-redo" data-redo="'+r.id+'">重新估算</span>';
+    }else{
+      h+='<button class="n-run" id="nRunBtn" data-nrun="'+r.id+'">'
+        +'<svg width="13" height="13" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+        +'估算营养成分</button><div class="n-warn" id="nWarn"></div>';
+    }
+    return h+'</div>';
+  }
+
+  /* ============ IndexedDB ============ */
+  var DB=null;
+  function idbOpen(){
+    return new Promise(function(res){
+      try{
+        var r=indexedDB.open('recipeStoreDB',1);
+        r.onupgradeneeded=function(){r.result.createObjectStore('kv');};
+        r.onsuccess=function(){DB=r.result;res(true);};
+        r.onerror=function(){DB=null;res(false);};
+      }catch(e){DB=null;res(false);}
+    });
+  }
+  function idbSet(k,v){
+    return new Promise(function(res){
+      if(!DB){res(false);return;}
+      try{
+        var t=DB.transaction('kv','readwrite');
+        t.objectStore('kv').put(v,k);
+        t.oncomplete=function(){res(true);};
+        t.onerror=function(){res(false);};
+      }catch(e){res(false);}
+    });
+  }
+  function idbGet(k){
+    return new Promise(function(res){
+      if(!DB){res(null);return;}
+      try{
+        var t=DB.transaction('kv','readonly');
+        var q=t.objectStore('kv').get(k);
+        q.onsuccess=function(){res(q.result||null);};
+        q.onerror=function(){res(null);};
+      }catch(e){res(null);}
+    });
+  }
+  function idbDel(k){
+    return new Promise(function(res){
+      if(!DB){res();return;}
+      try{
+        var t=DB.transaction('kv','readwrite');
+        t.objectStore('kv')['delete'](k);
+        t.oncomplete=function(){res();};
+        t.onerror=function(){res();};
+      }catch(e){res();}
+    });
+  }
+
+  /* ============ 字体 ============ */
+  function setGlobalFont(name){
+    var st=document.getElementById('globalFontStyle');
+    if(!st){st=document.createElement('style');st.id='globalFontStyle';document.head.appendChild(st);}
+    st.textContent="*,*::before,*::after{font-family:'"+name+"','PingFang SC','Microsoft YaHei',sans-serif !important;}";
+  }
+  function clearGlobalFont(){var st=document.getElementById('globalFontStyle');if(st)st.remove();}
+  function slowDecode(dataUrl){
+    var b64=atob(dataUrl.split(',')[1]);
+    var u=new Uint8Array(b64.length);
+    for(var i=0;i<b64.length;i++)u[i]=b64.charCodeAt(i);
+    return u.buffer;
+  }
+  function dataUrlToBuffer(dataUrl,cb){
+    try{
+      fetch(dataUrl).then(function(r){return r.arrayBuffer();})
+        .then(function(b){cb(b);})
+        .catch(function(){cb(slowDecode(dataUrl));});
+    }catch(e){cb(slowDecode(dataUrl));}
+  }
+  function applyFontFace(name,src,isDataUrl,cb){
+    function startWith(sourceObj){
+      var ff=null;
+      try{ff=new FontFace(name,sourceObj,{display:'block'});}catch(e){}
+      if(!ff){try{ff=new FontFace(name,'url("'+src+'")',{display:'block'});}catch(e){}}
+      if(!ff){cb(new Error('当前浏览器不支持 FontFace API'));return;}
+      var to=setTimeout(function(){cb(new Error('字体加载超时（30秒）'));},30000);
+      ff.load().then(function(loaded){
+        clearTimeout(to);
+        document.fonts.add(loaded);
+        setGlobalFont(name);
+        cb(null);
+      },function(e){
+        clearTimeout(to);
+        cb(new Error('字体解析失败：'+((e&&e.message)||'文件可能损坏或格式不受支持')));
+      });
+    }
+    if(isDataUrl)dataUrlToBuffer(src,function(buf){startWith(buf);});
+    else startWith(null);
+  }
+  function storeFont(dataUrl,cb){
+    idbSet('fontData',dataUrl).then(function(){
+      idbGet('fontData').then(function(v){
+        if(v){cb(true);return;}
+        try{if(dataUrl.length<4500000){localStorage.setItem(FONT_LS,dataUrl);cb(true);return;}}catch(e){}
+        cb(false);
+      });
+    });
+  }
+
+  var progBar=document.getElementById('fontProgBar'), progText=document.getElementById('fontProgText');
+  function progShow(){document.getElementById('fontProg').classList.add('show');}
+  function progHide(){
+    document.getElementById('fontProg').classList.remove('show');
+    progBar.classList.remove('indet');progBar.style.width='0';progText.textContent='';
+  }
+  function progSet(pct,txt){
+    progBar.classList.remove('indet');
+    progBar.style.width=Math.min(100,Math.max(0,pct))+'%';
+    if(txt!=null)progText.textContent=txt;
+  }
+  function progIndet(txt){progBar.classList.add('indet');progBar.style.width='';if(txt)progText.textContent=txt;}
+  function fontStatus(msg,cls){
+    var el=document.getElementById('fontStatus');
+    el.textContent=msg||'';el.className='ai-status'+(cls?' '+cls:'');
+  }
+
+  var applying=false;
+  function applyFontNow(){
+    if(applying)return;
+    var name=document.getElementById('setFontName').value.trim()||'CustomFont';
+    var url=document.getElementById('setFontUrl').value.trim();
+    var isFile=!!(tmpFontIsFile&&tmpFontData);
+    var src=isFile?tmpFontData:url;
+    if(!src){fontStatus('请先选择字体文件或填写字体 URL','bad');return;}
+    applying=true;
+    var btn=document.getElementById('setFontApply');
+    btn.style.opacity=.55;
+    progShow();
+    progIndet(isFile?'正在解析字体…':'正在下载并解析字体…');
+    applyFontFace(name,src,isFile,function(err){
+      applying=false;btn.style.opacity=1;
+      if(err){progHide();fontStatus(err.message,'bad');return;}
+      S.fontName=name;S.fontUrl=isFile?'':url;
+      if(isFile){
+        progSet(60,'字体已生效，正在保存…');
+        storeFont(tmpFontData,function(ok){
+          if(ok){saveS();progSet(100,'完成，正在刷新…');setTimeout(function(){location.reload();},700);}
+          else{progSet(100,'已应用');fontStatus('字体已生效，但当前环境无法保存大文件，刷新后会丢失','bad');}
+        });
+      }else{
+        saveS();progSet(100,'完成，正在刷新…');
+        setTimeout(function(){location.reload();},700);
+      }
+    });
+  }
+
+  /* ============ 背景 ============ */
+  function applyBg(data,dim){
+    var bd=document.getElementById('bgDim');
+    if(data){
+      document.body.style.backgroundImage='url("'+data+'")';
+      document.body.style.backgroundSize='cover';
+      document.body.style.backgroundPosition='center';
+      document.body.style.backgroundAttachment='fixed';
+    }else document.body.style.backgroundImage='none';
+    bd.style.backgroundColor='rgba(253,243,240,'+((dim==null?30:dim)/100)+')';
+  }
+  function storeBg(dataUrl,cb){
+    idbSet('bgData',dataUrl).then(function(){
+      idbGet('bgData').then(function(v){
+        if(v){cb(true);return;}
+        try{localStorage.setItem(BG_LS,dataUrl);cb(true);return;}catch(e){}
+        cb(false);
+      });
+    });
+  }
+
+  function applyTitle(){
+    var t=S.title||'我的菜谱';
+    document.getElementById('siteTitle').textContent=t;
+    document.title=t;
+  }
+  function applyZoom(){
+    document.body.style.zoom=Math.min(130,Math.max(70,S.zoom||100))+'%';
+  }
+
+  /* ============ 预览 ============ */
+  var grid=document.getElementById('grid');
+  function pvSync(){
+    document.getElementById('pvTitle').textContent=document.getElementById('setTitle').value||'我的菜谱';
+    var z=parseInt(document.getElementById('setZoom').value,10)||100;
+    document.getElementById('zoomVal').textContent=z+'%';
+    document.getElementById('pvScale').style.transform='scale('+(0.26*z/100)+')';
+    var dim=parseInt(document.getElementById('setBgDim').value,10);
+    if(isNaN(dim))dim=30;
+    document.getElementById('dimVal').textContent=dim+'%';
+    var pvg=document.getElementById('pvBg'),pvd=document.getElementById('pvDim');
+    if(tmpBgData){
+      pvg.style.backgroundImage='url("'+tmpBgData+'")';
+      pvd.style.backgroundColor='rgba(253,243,240,'+(dim/100)+')';
+    }else{
+      pvg.style.backgroundImage='none';
+      pvd.style.backgroundColor='rgba(253,243,240,.3)';
+    }
+    if(document.getElementById('ovSet').classList.contains('show')){
+      var pt=document.getElementById('pvTitle');
+      pt.style.fontSize=Math.max(16,(parseInt(document.getElementById('setTitleSize').value,10)||26)*0.85)+'px';
+      pt.style.color=document.getElementById('setTitleColor').value||'';
+    }
+    ['pvStars','pvStars2','pvStars3'].forEach(function(id,n){
+      document.getElementById(id).innerHTML=starRow(5-n);
+    });
+  }
+
+  function applyCols(n){
+    grid.style.setProperty('grid-template-columns','repeat('+n+',1fr)','important');
+    document.getElementById('c2').classList.toggle('on',n===2);
+    document.getElementById('c3').classList.toggle('on',n===3);
+    try{localStorage.setItem(CKEY,String(n));}catch(e){}
+  }
+  document.getElementById('c2').onclick=function(){applyCols(2);};
+  document.getElementById('c3').onclick=function(){applyCols(3);};
+
+  /* ============ 媒体处理 ============ */
+  function isVideoFile(f){return /^video\//.test(f.type)||/\.(mov|mp4|m4v)$/i.test(f.name);}
+  function compressSmart(file,maxDim,cb){
+    var rd=new FileReader();
+    rd.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var sc=Math.min(1,maxDim/Math.max(img.width,img.height));
+        var cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(img.width*sc));
+        cv.height=Math.max(1,Math.round(img.height*sc));
+        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+        var hasAlpha=false;
+        try{
+          var s=document.createElement('canvas');s.width=32;s.height=32;
+          var sctx=s.getContext('2d');sctx.drawImage(img,0,0,32,32);
+          var px=sctx.getImageData(0,0,32,32).data;
+          for(var i=3;i<px.length;i+=4){if(px[i]<250){hasAlpha=true;break;}}
+        }catch(e){}
+        cb(hasAlpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.95));
+      };
+      img.onerror=function(){cb(null);};
+      img.src=rd.result;
+    };
+    rd.readAsDataURL(file);
+  }
+  function readMedia(file,cb,onErr){
+    var type=isVideoFile(file)?'video':'image';
+    if(type==='video'&&file.size>60*1024*1024){onErr('视频超过 60MB');return;}
+    if(type==='image'&&file.size>25*1024*1024){
+      compressSmart(file,4096,function(d){if(d)cb(d,'image');else onErr('图片无法解码');});
+      return;
+    }
+    var rd=new FileReader();
+    rd.onload=function(){cb(rd.result,type);};
+    rd.onerror=function(){onErr('文件读取失败');};
+    rd.readAsDataURL(file);
+  }
+  function readBg(file,cb,onErr){
+    if(isVideoFile(file)){onErr('背景不支持视频');return;}
+    if(file.size>30*1024*1024){
+      compressSmart(file,4096,function(d){if(d)cb(d);else onErr('图片无法解码');});
+      return;
+    }
+    var rd=new FileReader();
+    rd.onload=function(){cb(rd.result);};
+    rd.onerror=function(){onErr('文件读取失败');};
+    rd.readAsDataURL(file);
+  }
+  function mediaHTML(type,src){
+    if(type==='video')return '<video src="'+src+'" muted loop playsinline autoplay></video>';
+    return '<img src="'+src+'" alt="">';
+  }
+  function hydratePhotos(){
+    list.forEach(function(r){
+      if(!r.hasPhoto)return;
+      var pid=r.id;
+      idbGet('photo_'+pid).then(function(data){
+        if(!data)return;
+        var el=document.querySelector('[data-ph="'+pid+'"]');
+        if(!el)return;
+        el.innerHTML=(r.photoType==='video'?'<span class="live-tag">LIVE</span>':'')+mediaHTML(r.photoType||'image',data);
+        var im=el.querySelector('img');
+        if(im)im.onerror=function(){el.innerHTML=plate;};
+      });
+    });
+  }
+  function render(){
+    grid.innerHTML='';
+    if(!list.length){
+      grid.innerHTML='<div class="empty" style="grid-column:1/-1;">还没有菜谱，点右上角添加第一道菜吧</div>';
+      return;
+    }
+    list.forEach(function(r){
+      var c=document.createElement('div');
+      c.className='card';
+      c.innerHTML='<div class="tape"></div>'
+        +'<div class="ph" data-ph="'+r.id+'">'+(r.hasPhoto&&r.photoType==='video'?'<span class="live-tag">LIVE</span>':'')+plate+'</div>'
+        +'<div class="name">'+esc(r.name)+'</div>'
+        +'<div class="stars">'+starRow(r.stars)+'</div>';
+      c.onclick=function(){openDetail(r.id);};
+      grid.appendChild(c);
+    });
+    hydratePhotos();
+  }
+
+  /* ============ 照片上传 ============ */
+  var fileInput=document.getElementById('upFile');
+  document.getElementById('upBtn').onclick=function(){fileInput.click();};
+  fileInput.onchange=function(){
+    var f=fileInput.files[0];if(!f)return;
+    readMedia(f,function(data,type){
+      editPhotoKeep=false;editPhotoData=data;editPhotoType=type;
+      document.getElementById('upName').textContent=f.name;
+      showPrev();
+    },function(msg){
+      document.getElementById('upName').textContent='上传失败';
+      showPrevErr(msg);
+    });
+    fileInput.value='';
+  };
+  document.getElementById('upClear').onclick=function(){
+    editPhotoKeep=false;editPhotoData=null;editPhotoType='image';
+    document.getElementById('upName').textContent='未选择';
+    showPrev();
+  };
+  function showPrev(){
+    var el=document.getElementById('upPrev');
+    el.innerHTML='';
+    if(editPhotoData){
+      el.innerHTML=mediaHTML(editPhotoType,editPhotoData);
+      var im=el.querySelector('img');
+      if(im)im.onerror=function(){el.innerHTML='';showPrevErr('无法显示此格式');};
+    }else if(editPhotoKeep){
+      el.innerHTML='<span style="font-size:10px;color:var(--ink-light);">原图</span>';
+    }else el.innerHTML=plate;
+  }
+  function showPrevErr(msg){
+    document.getElementById('upPrev').innerHTML='<span style="font-size:9px;color:#e87a95;padding:4px;text-align:center;line-height:1.5;">'+esc(msg)+'</span>';
+  }
+
+  /* ============ 编辑弹窗 ============ */
+  function starsEdit(box,n){
+    box.innerHTML='';
+    for(var i=1;i<=5;i++){
+      var w=document.createElement('span');w.innerHTML=star;
+      var svg=w.firstChild;
+      svg.style.width='18px';svg.style.height='18px';
+      if(i<=n)svg.querySelector('path').classList.add('on');
+      svg.onclick=(function(v){return function(){
+        editStars=v;
+        box.querySelectorAll('svg').forEach(function(x,ix){x.querySelector('path').classList.toggle('on',ix<v);});
+      };})(i);
+      box.appendChild(svg);
+    }
+  }
+  function ingRow(v){
+    var d=document.createElement('div');d.className='ing-edit';
+    d.innerHTML='<input type="text" placeholder="原料名称" maxlength="30" value="'+esc(v||'')+'">'
+      +'<button class="row-del" type="button"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M2 3.5h10M5.5 3.5V2h3v1.5M3.5 3.5l.8 8.5h5.4l.8-8.5" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>';
+    d.querySelector('button').onclick=function(){d.remove();};
+    document.getElementById('eIngs').appendChild(d);
+    return d.querySelector('input');
+  }
+  function openEdit(id){
+    editingId=id;
+    var r=id?list.find(function(x){return x.id===id;}):null;
+    document.getElementById('eTitle').textContent=r?'编辑菜谱':'添加菜谱';
+    document.getElementById('eName').value=r?r.name:'';
+    document.getElementById('eNote').value=r?r.note:'';
+    editStars=r?r.stars:3;
+    editPhotoData=null;editPhotoType='image';
+    editPhotoKeep=!!(r&&r.hasPhoto);
+    document.getElementById('upName').textContent=r&&r.hasPhoto?'保留原图':'未选择';
+    var box=document.getElementById('eIngs');box.innerHTML='';
+    if(r)r.ings.forEach(function(g){ingRow(g);});
+    if(!box.children.length)ingRow('');
+    starsEdit(document.getElementById('eStars'),editStars);
+    showPrev();
+    document.getElementById('ovEdit').classList.add('show');
+  }
+  document.getElementById('addBtn').onclick=function(){openEdit(null);};
+  document.getElementById('ingAdd').onclick=function(){ingRow('').focus();};
+  document.getElementById('eSave').onclick=function(){
+    var nameEl=document.getElementById('eName');
+    var name=nameEl.value.trim();
+    if(!name){nameEl.classList.add('err');nameEl.focus();setTimeout(function(){nameEl.classList.remove('err');},1200);return;}
+    var ings=[];
+    document.querySelectorAll('#eIngs input').forEach(function(i){
+      var v=i.value.trim();if(v&&ings.indexOf(v)<0)ings.push(v);
+    });
+    var note=document.getElementById('eNote').value.trim();
+    var after=function(r){saveR();render();hide('ovEdit');};
+    if(editingId){
+      var r=list.find(function(x){return x.id===editingId;});
+      r.name=name;r.ings=ings;r.note=note;r.stars=editStars;
+      if(editPhotoKeep){after(r);}
+      else if(editPhotoData){
+        r.hasPhoto=true;r.photoType=editPhotoType;
+        idbSet('photo_'+r.id,editPhotoData).then(function(){after(r);});
+      }else{
+        r.hasPhoto=false;r.photoType='image';
+        idbDel('photo_'+r.id).then(function(){after(r);});
+      }
+    }else{
+      var nr={id:Date.now()+''+Math.floor(Math.random()*999),name:name,ings:ings,note:note,stars:editStars,hasPhoto:false,photoType:'image'};
+      if(editPhotoData){
+        nr.hasPhoto=true;nr.photoType=editPhotoType;
+        list.push(nr);
+        idbSet('photo_'+nr.id,editPhotoData).then(function(){after(nr);});
+      }else{list.push(nr);after(nr);}
+    }
+  };
+
+  /* ============ 详情 ============ */
+  function openDetail(id){
+    var r=list.find(function(x){return x.id===id;});
+    if(!r)return;
+    lastDetailId=id;
+    if(!r.nutri&&NUTRI[id])r.nutri=NUTRI[id];
+    var h='<div class="d-photo" id="dPhotoBox">'+(r.photoType==='video'?'<span class="live-tag">LIVE</span>':'')+plate+'</div>'
+      +'<div class="d-name">'+esc(r.name)+'</div>'
+      +'<div class="d-stars">'+starRow(r.stars)+'</div>'
+      +'<div class="d-sec"><h4>原料</h4>';
+    if(r.ings.length){
+      h+='<ul>'+r.ings.map(function(g){return '<li class="ing-li"><i></i><span>'+esc(g)+'</span></li>';}).join('')+'</ul>';
+    }else h+='<div class="muted">还没有记录原料</div>';
+    h+='</div><div class="d-sec"><h4>备注</h4>'
+      +(r.note?'<div class="d-note">'+esc(r.note)+'</div>':'<div class="muted">还没有备注</div>')
+      +'</div>'+nutSectionHTML(r)
+      +'<div class="d-btns">'
+      +'<button class="b-edit" id="bEdit"><svg width="13" height="13" viewBox="0 0 16 16"><path d="M2 14l.8-3.5L11 2.3l2.7 2.7-8.2 8.2z" stroke-width="1.6" stroke-linejoin="round" fill="none"/></svg>编辑</button>'
+      +'<button class="b-del" id="bDel"><svg width="13" height="13" viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.9 9h5.2l.9-9" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>删除</button>'
+      +'</div>';
+    var box=document.getElementById('dBox');
+    box.innerHTML=h;
+    if(r.hasPhoto){
+      idbGet('photo_'+r.id).then(function(data){
+        if(!data)return;
+        var el=document.getElementById('dPhotoBox');
+        if(!el)return;
+        el.innerHTML=(r.photoType==='video'?'<span class="live-tag">LIVE</span>':'')+mediaHTML(r.photoType||'image',data);
+        var im=el.querySelector('img');
+        if(im)im.onerror=function(){el.innerHTML=plate;};
+      });
+    }
+    var nbtn=box.querySelector('[data-nrun]');
+    if(nbtn)nbtn.onclick=function(){runNutri(nbtn.getAttribute('data-nrun'));};
+    var redo=box.querySelector('[data-redo]');
+    if(redo)redo.onclick=function(){runNutri(id);};
+    box.querySelector('#bEdit').onclick=function(){hide('ovDetail');openEdit(id);};
+    box.querySelector('#bDel').onclick=function(){
+      if(!confirm('确定删除「'+r.name+'」吗？'))return;
+      idbDel('photo_'+id);idbDel('nutri_'+id);
+      list=list.filter(function(x){return x.id!==id;});
+      saveR();render();hide('ovDetail');
+    };
+    document.getElementById('ovDetail').classList.add('show');
+    if(!r.nutri){
+      idbGet('nutri_'+id).then(function(d){
+        if(d&&lastDetailId===id){
+          r.nutri=d;NUTRI[id]=d;
+          if(document.getElementById('ovDetail').classList.contains('show'))openDetail(id);
+        }
+      });
+    }
+  }
+
+  function hide(id){
+    document.getElementById(id).classList.remove('show');
+    if(id==='ovEdit')editingId=null;
+  }
+  document.querySelectorAll('[data-x]').forEach(function(b){
+    b.onclick=function(){hide(b.getAttribute('data-x'));};
+  });
+  document.querySelectorAll('.overlay').forEach(function(ov){
+    ov.onclick=function(e){if(e.target===ov)hide(ov.id);};
+  });
+
+  /* ============ 设置面板 ============ */
+  document.getElementById('gearBtn').onclick=function(){
+    document.getElementById('setTitle').value=S.title;
+    document.getElementById('setZoom').value=S.zoom;
+    document.getElementById('setAccent').value=S.accent||'#f2a6bd';
+    document.getElementById('setTitleSize').value=S.titleSize||26;
+    var tcInput=document.getElementById('setTitleColor');
+    tcInput.value=S.titleColor||mix(S.accent||'#f2a6bd','#45283a',0.42);
+    titleColorTouched=false;
+    document.getElementById('setFontName').value=S.fontName;
+    document.getElementById('setFontUrl').value=S.fontUrl;
+    document.getElementById('aiUrl').value=S.api.url||'';
+    document.getElementById('aiKey').value=S.api.key||'';
+    document.getElementById('ai2Url').value=(S.api2&&S.api2.url)||'';
+    document.getElementById('ai2Key').value=(S.api2&&S.api2.key)||'';
+    document.getElementById('setSearch').value=S.search||'0';
+    document.getElementById('setBgDim').value=S.bgDim==null?30:S.bgDim;
+    tmpFontData=null;tmpFontIsFile=false;bgDirty=false;
+    document.getElementById('setFileName').textContent=S.fontUrl?'当前：URL 字体':(S.fontName?('当前：'+S.fontName):'未选择');
+    document.getElementById('bgFileName').textContent='已保存';
+    if(S.api.model){
+      document.getElementById('aiModel').innerHTML='<option value="'+esc(S.api.model)+'">'+esc(S.api.model)+'</option>';
+    }
+    if(S.api2&&S.api2.model){
+      document.getElementById('ai2Model').innerHTML='<option value="'+esc(S.api2.model)+'">'+esc(S.api2.model)+'</option>';
+    }
+    fontStatus('');progHide();
+    applyThemeLive();
+    pvSync();
+    document.getElementById('ovSet').classList.add('show');
+  };
+  document.getElementById('setTitle').addEventListener('input',pvSync);
+  document.getElementById('setZoom').addEventListener('input',pvSync);
+  document.getElementById('setBgDim').addEventListener('input',pvSync);
+  document.getElementById('setAccent').addEventListener('input',applyThemeLive);
+  document.getElementById('setTitleSize').addEventListener('input',applyThemeLive);
+  document.getElementById('setTitleColor').addEventListener('input',function(){titleColorTouched=true;applyThemeLive();});
+  buildSwatches();
+
+  var fontFile=document.getElementById('setFontFile');
+  document.getElementById('setFontBtn').onclick=function(){fontFile.click();};
+  fontFile.onchange=function(){
+    var f=fontFile.files[0];if(!f)return;
+    progShow();
+    document.getElementById('setFileName').textContent=f.name;
+    fontStatus('');
+    var rd=new FileReader();
+    rd.onprogress=function(e){
+      if(e.lengthComputable)progSet(e.loaded/e.total*100,'正在读取… '+Math.round(e.loaded/e.total*100)+'%');
+    };
+    rd.onload=function(){
+      tmpFontData=rd.result;tmpFontIsFile=true;
+      progSet(100,'读取完成');
+      fontStatus('点击「应用该字体」生效','good');
+      setTimeout(progHide,900);
+    };
+    rd.onerror=function(){progHide();fontStatus('文件读取失败','bad');};
+    rd.readAsDataURL(f);
+    fontFile.value='';
+  };
+  document.getElementById('setFontApply').onclick=applyFontNow;
+  document.getElementById('setFontClear').onclick=function(){
+    idbDel('fontData');
+    try{localStorage.removeItem(FONT_LS);}catch(e){}
+    S.fontName='';S.fontUrl='';saveS();
+    tmpFontData=null;tmpFontIsFile=false;
+    document.getElementById('setFontName').value='';
+    document.getElementById('setFontUrl').value='';
+    document.getElementById('setFileName').textContent='未选择';
+    clearGlobalFont();
+    setTimeout(function(){location.reload();},500);
+  };
+
+  var bgFile=document.getElementById('setBgFile');
+  document.getElementById('setBgBtn').onclick=function(){bgFile.click();};
+  bgFile.onchange=function(){
+    var f=bgFile.files[0];if(!f)return;
+    readBg(f,function(data){
+      tmpBgData=data;bgDirty=true;
+      document.getElementById('bgFileName').textContent=f.name;
+      pvSync();
+    },function(){document.getElementById('bgFileName').textContent='上传失败';});
+    bgFile.value='';
+  };
+  document.getElementById('setBgClear').onclick=function(){
+    tmpBgData=null;bgDirty=true;
+    document.getElementById('bgFileName').textContent='未选择';
+    pvSync();
+  };
+
+  document.getElementById('aiEye').onclick=function(){
+    var k=document.getElementById('aiKey');
+    var isPw=k.type==='password';
+    k.type=isPw?'text':'password';
+    this.textContent=isPw?'隐藏':'显示';
+  };
+  document.getElementById('ai2Eye').onclick=function(){
+    var k=document.getElementById('ai2Key');
+    var isPw=k.type==='password';
+    k.type=isPw?'text':'password';
+    this.textContent=isPw?'隐藏':'显示';
+  };
+  function aiStatus(msg,cls){
+    var el=document.getElementById('aiStatus');
+    el.textContent=msg;el.className='ai-status'+(cls?' '+cls:'');
+  }
+  function fillModels(u,k,sel,cbStatus){
+    if(!u){cbStatus('请先填写 API 地址','bad');return;}
+    cbStatus('正在拉取…');
+    fetch(u.replace(/\/+$/,'')+'/models',{headers:k?{'Authorization':'Bearer '+k}:{}})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(function(j){
+        var arr=j.data||j.models||j;
+        if(!Array.isArray(arr))arr=[];
+        var ids=arr.map(function(m){return typeof m==='string'?m:(m.id||m.name||'');}).filter(Boolean);
+        if(!ids.length)throw new Error('接口未返回模型');
+        sel.innerHTML=ids.map(function(m){return '<option value="'+esc(m)+'">'+esc(m)+'</option>';}).join('');
+        cbStatus('已拉取 '+ids.length+' 个模型','good');
+      })
+      .catch(function(e){cbStatus('拉取失败：'+e.message,'bad');});
+  }
+  document.getElementById('aiFetch').onclick=function(){
+    fillModels(
+      (document.getElementById('aiUrl').value||'').trim(),
+      (document.getElementById('aiKey').value||'').trim(),
+      document.getElementById('aiModel'),aiStatus);
+  };
+  document.getElementById('ai2Fetch').onclick=function(){
+    fillModels(
+      (document.getElementById('ai2Url').value||'').trim(),
+      (document.getElementById('ai2Key').value||'').trim(),
+      document.getElementById('ai2Model'),aiStatus);
+  };
+
+  document.getElementById('setSave').onclick=function(){
+    var prevU=S.api.url,prevM=S.api.model;
+    S.title=document.getElementById('setTitle').value.trim();
+    S.zoom=parseInt(document.getElementById('setZoom').value,10)||100;
+    S.accent=document.getElementById('setAccent').value||'#f2a6bd';
+    S.titleSize=parseInt(document.getElementById('setTitleSize').value,10)||26;
+    S.titleColor=titleColorTouched?(document.getElementById('setTitleColor').value||''):'';
+    S.bgDim=parseInt(document.getElementById('setBgDim').value,10);
+    if(isNaN(S.bgDim))S.bgDim=30;
+    S.search=document.getElementById('setSearch').value||'0';
+    S.api={
+      url:document.getElementById('aiUrl').value.trim(),
+      key:document.getElementById('aiKey').value.trim(),
+      model:document.getElementById('aiModel').value||'',
+      noVision:(prevU===S.api.url&&prevM===S.api.model&&S.api.noVision)?true:false
+    };
+    S.api2={
+      url:document.getElementById('ai2Url').value.trim(),
+      key:document.getElementById('ai2Key').value.trim(),
+      model:document.getElementById('ai2Model').value||''
+    };
+    saveS();
+    applyTitle();applyZoom();applyThemeS();
+    if(bgDirty){
+      applyBg(tmpBgData||null,S.bgDim);
+      if(tmpBgData){
+        storeBg(tmpBgData,function(ok){
+          if(!ok)document.getElementById('bgFileName').textContent='已应用（无法长期保存）';
+          bgDirty=false;
+        });
+      }else{
+        idbDel('bgData');
+        try{localStorage.removeItem(BG_LS);}catch(e){}
+        bgDirty=false;
+      }
+    }
+    hide('ovSet');
+    render();
+  };
+
+  /* ============ 启动 ============ */
+  ['pvPhoto','pvPhoto2','pvPhoto3'].forEach(function(id){
+    document.getElementById(id).innerHTML=plate;
+  });
+  applyCols(parseInt(localStorage.getItem(CKEY)||'3',10)||3);
+  applyTitle();applyZoom();applyThemeS();
+  pvSync();
+
+  idbOpen().then(function(){
+    return idbGet('list').then(function(v){
+      if(Array.isArray(v)&&v.length){list=v;}
+      else{
+        try{var old=JSON.parse(localStorage.getItem(RKEY)||'null');if(Array.isArray(old))list=old;}catch(e){}
+      }
+      var jobs=list.filter(function(r){return !r.nutri;}).map(function(r){
+        return idbGet('nutri_'+r.id).then(function(d){
+          if(d){r.nutri=d;NUTRI[r.id]=d;}
+        });
+      });
+      return Promise.all(jobs);
+    });
+  }).then(function(){
+    var jobs2=list.filter(function(r){return r.photo;}).map(function(r){
+      r.hasPhoto=true;r.photoType=r.photoType||'image';
+      var d=r.photo;
+      return idbSet('photo_'+r.id,d).then(function(){delete r.photo;});
+    });
+    if(jobs2.length)return Promise.all(jobs2).then(saveR);
+    return Promise.resolve();
+  }).then(function(){
+    render();
+    return Promise.all([idbGet('fontData'),idbGet('bgData')]);
+  }).then(function(vals){
+    var fd=vals[0],bd=vals[1];
+    if(!fd){try{fd=localStorage.getItem(FONT_LS);}catch(e){}}
+    if(!bd){try{bd=localStorage.getItem(BG_LS);}catch(e){}}
+    if(fd&&S.fontName){
+      applyFontFace(S.fontName,fd,true,function(){render();});
+    }
+    applyBg(bd||null,S.bgDim);
+  });
+})();
+</script>
+</body>
+</html>
