@@ -132,6 +132,8 @@
   .n-item{display:flex;align-items:baseline;font-size:12.5px;padding:5px 0 2px;gap:6px;flex-wrap:wrap;}
   .n-item .n-ing{color:var(--ink);word-break:break-all;}
   .n-item .n-map{color:var(--ink-light);font-size:11px;}
+  .n-g{cursor:pointer;border-bottom:1px dashed var(--pink-deep);color:var(--pink-deep);}
+  .n-g:hover{opacity:.7;}
   .n-item .n-kcal{margin-left:auto;font-weight:700;color:var(--pink-deep);flex:none;}
   .n-why{font-size:10.5px;color:var(--ink-light);line-height:1.7;padding:0 0 4px 2px;word-break:break-all;}
   .n-why+.n-item{border-top:1px dashed var(--pink-line);}
@@ -140,8 +142,7 @@
   .n-ai-h::before{content:'✦';font-size:10px;}
   .n-ai-row{font-size:12px;line-height:1.8;color:var(--ink);margin-top:4px;word-break:break-all;}
   .n-ai-row b{color:var(--pink-deep);font-weight:700;margin-right:5px;flex:none;}
-  .n-ai-txt{font-size:12px;line-height:1.9;color:var(--ink);word-break:break-all;white-space:pre-wrap;}
-  .n-photo-note{font-size:10.5px;color:#b39ba6;margin-top:8px;line-height:1.6;border-top:1px dashed var(--pink-line);padding-top:6px;}
+  .n-photo-note{font-size:10.5px;color:var(--ink-light);margin-top:8px;line-height:1.6;border-top:1px dashed var(--pink-line);padding-top:6px;}
   .n-total{
     margin-top:10px;background:var(--pink-soft);border-radius:14px;padding:10px 12px;
     display:flex;justify-content:space-around;text-align:center;flex-wrap:wrap;gap:6px;
@@ -403,7 +404,7 @@
         <button class="mini-btn" id="aiFetch" type="button">拉取模型</button>
       </div>
 
-      <label class="mini-label">副 API 地址（识图专用：DeepSeek 等文本模型看不了图，填一个多模态模型如 glm-4v / gpt-4o，主API识图失败时自动切换）</label>
+      <label class="mini-label">副 API 地址（识图专用，主API识图失败时自动切换；识图结果会转交给主API）</label>
       <input class="f-input" id="ai2Url" placeholder="https://open.bigmodel.cn/api/paas/v4">
       <label class="mini-label">副 API 密钥</label>
       <div class="ai-row">
@@ -536,7 +537,7 @@
     });
   }
 
-  /* ============ 食物库（《中国食物成分表》常见食物整理） ============ */
+  /* ============ 食物库（《中国食物成分表》常见食物，每100g：热量/蛋白/脂肪/碳水） ============ */
   var FOODS=[
     ['米饭(熟)',116,2.6,0.3,25.9],['大米(生)',346,7.4,0.8,77.9],['面条(熟)',110,3.9,0.4,22],
     ['面粉',366,11.2,1.5,73.6],['馒头',223,7,1.1,47],['面包',313,8.3,5.1,58.6],
@@ -700,15 +701,16 @@
     return 'other';
   }
 
+  /* 发送用缩略图：1280px / 0.9 质量，兼顾识别准确率和 token */
   function makeThumb(src,cb){
     var img=new Image();
     img.onload=function(){
-      var sc=Math.min(1,1024/Math.max(img.width,img.height));
+      var sc=Math.min(1,1280/Math.max(img.width,img.height));
       var cv=document.createElement('canvas');
       cv.width=Math.max(1,Math.round(img.width*sc));
       cv.height=Math.max(1,Math.round(img.height*sc));
       cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-      cb(cv.toDataURL('image/jpeg',.85));
+      cb(cv.toDataURL('image/jpeg',.9));
     };
     img.onerror=function(){cb(null);};
     img.src=src;
@@ -718,7 +720,7 @@
   function chatCall(cfg,messages,extra,cb){
     var body={model:cfg.model,temperature:0,messages:messages};
     if(cfg.maxTokens)body.max_tokens=cfg.maxTokens;
-    if(extra){for(var k in extra){if(k.charAt(0)!=='_')body[k]=extra[k];}}
+    if(extra){for(var k in extra){body[k]=extra[k];}}
     fetch(cfg.url.replace(/\/+$/,'')+'/chat/completions',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},
@@ -733,7 +735,7 @@
     }).catch(function(e){cb(e);});
   }
 
-  /* ============ Wikipedia 搜索（CORS 可用） ============ */
+  /* ============ Wikipedia 搜索 ============ */
   function wikiSearch(q,cb){
     fetch('https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=2')
       .then(function(r){return r.json();})
@@ -752,29 +754,41 @@
       .catch(function(){cb('');});
   }
 
-  /* ============ 第一步：匹配（照片走副API兜底） ============ */
+  /* ============ 匹配提示词 ============ */
   var MATCH_SYS='你是营养估算匹配器。\n'
-    +'任务：结合菜品照片（若有）、备注文字和原料清单，把每项原料匹配到食物库编号，并估计实际用量克数。\n'
+    +'任务：结合菜品照片、备注文字和原料清单，把每项原料匹配到食物库编号，并估计实际用量克数。\n'
     +'只输出一个JSON对象，禁止任何其他文字或markdown，格式：\n'
-    +'{"items":[{"foodId":编号,"grams":克数,"why":"该项克数的依据，一句话"}]}\n'
+    +'{"photoReport":"一句话：这是什么菜","seen":["看到的食材"],"confidence":"高/中/低","unsure":["看不清或不确定的项"],"items":[{"foodId":编号,"grams":克数,"why":"该项克数的依据，一句话"}]}\n'
     +'规则：\n'
-    +'1.items 必须与原料清单顺序一一对应、数量完全相同，一项都不能少。\n'
-    +'2.foodId 必须是食物库中存在的编号；确实无匹配写 null，并在why里说明。\n'
-    +'3.备注中写明的用量必须严格采用并写进why。例：备注"两颗鸡蛋"→grams=100,why="备注两颗鸡蛋，1个约50g"。\n'
-    +'4.常识换算：鸡蛋1个50g，番茄1个150g，土豆1个120g，1勺糖10g，1勺盐5g，1勺油15g，1勺酱油12g，1碗米饭200g。\n'
-    +'5.备注没写用量的：照片能看出分量就按照片估，否则按常见用量（叶菜300-400g，块茎200-300g，肉类150-300g，油10-15g，调味料8-12g）。\n'
-    +'6.禁止编造营养数值，营养由系统计算。';
+    +'1.只描述照片中真实看到的东西，禁止脑补没出现的食材；看不清就写进 unsure，不瞎猜。\n'
+    +'2.估分量必须借助画面参照物（碗≈300ml、鸡蛋≈50g、筷子≈23cm、盘子直径），并在why里写明参照了什么。\n'
+    +'3.备注中写明的用量优先级最高，必须严格采用并写进why。例：备注"两颗鸡蛋"→grams=100,why="备注两颗鸡蛋，1个约50g"。\n'
+    +'4.照片与备注矛盾时以备注为准，并在why中说明。\n'
+    +'5.常识换算：鸡蛋1个50g，番茄1个150g，土豆1个120g，1勺糖10g，1勺盐5g，1勺油15g，1勺酱油12g，1碗米饭200g。\n'
+    +'6.items 与原料清单顺序一一对应、数量完全相同，一项不能少；foodId 必须存在于食物库，无匹配写 null。\n'
+    +'7.禁止编造营养数值，营养由系统计算。';
+
+  var MATCH_SYS_TEXT='你是营养估算匹配器。用户无法提供照片，但可能有一份识图AI生成的照片识别报告，请严格依据报告中的分量信息估克数；报告为空则按常规用量（叶菜300-400g，块茎200-300g，肉类150-300g，油10-15g，调味料8-12g）。\n'
+    +'只输出一个JSON对象，禁止任何其他文字或markdown，格式：\n'
+    +'{"items":[{"foodId":编号,"grams":克数,"why":"依据"}]}\n'
+    +'规则：\n'
+    +'1.备注中写明的用量优先级最高，必须严格采用并写进why。例：备注"两颗鸡蛋"→grams=100,why="备注两颗鸡蛋，1个约50g"。\n'
+    +'2.常识换算：鸡蛋1个50g，番茄1个150g，土豆1个120g，1勺糖10g，1勺盐5g，1勺油15g，1勺酱油12g，1碗米饭200g。\n'
+    +'3.items 与原料清单顺序一一对应、数量完全相同，一项不能少；foodId 必须存在于食物库，无匹配写 null。\n'
+    +'4.禁止编造营养数值，营养由系统计算。';
+
+  function foodListStr(){return FOODS.map(function(f,i){return i+'='+f[0];}).join('、');}
 
   function buildMatchMsgs(r,photo){
-    var foodList=FOODS.map(function(f,i){return i+'='+f[0];}).join('、');
     var note=(r.note||'').slice(0,600);
-    var userText='食物库：'+foodList+'\n原料：'+r.ings.join('、')+(note?'\n备注：'+note:'\n备注：（无）');
+    var userText='食物库：'+foodListStr()+'\n原料：'+r.ings.join('、')+(note?'\n备注：'+note:'\n备注：（无）');
     if(photo){
       return [{role:'system',content:MATCH_SYS},
         {role:'user',content:[{type:'text',text:userText},{type:'image_url',image_url:{url:photo}}]}];
     }
     return [{role:'system',content:MATCH_SYS},{role:'user',content:userText}];
   }
+
   function parseMatch(txt,r,note){
     var t=String(txt).replace(/json|/g,'').trim();
     var obj=null;
@@ -797,49 +811,68 @@
       }
     });
     if(!rows.length)throw new Error('没有可用的匹配结果');
-    return rows;
+    return {
+      rows:rows,
+      photoReport:obj.photoReport||'',
+      confidence:obj.confidence||'',
+      unsure:Array.isArray(obj.unsure)?obj.unsure:[]
+    };
   }
+
+  /* 匹配总控：主API带图 → 失败切副API → 再失败退纯文本（报告转交） */
   function runMatcher(r,photo,cb){
     var note=(r.note||'').slice(0,600);
     function tryOne(cfg,usePhoto,done2){
-      chatCall({url:cfg.url,key:cfg.key,model:cfg.model,maxTokens:900},
+      chatCall({url:cfg.url,key:cfg.key,model:cfg.model,maxTokens:1100},
         buildMatchMsgs(r,usePhoto?photo:null),null,function(err,txt){
           if(err){done2(err);return;}
-          try{done2(null,parseMatch(txt,r,note));}catch(e){done2(e);}
+          try{
+            var p=parseMatch(txt,r,note);
+            done2(null,p.rows,p.photoReport,p.confidence,p.unsure);
+          }catch(e){done2(e);}
         });
     }
-    function finishText(){
-      tryOne(S.api,false,function(e3,rows3){
-        if(e3){cb(e3,null,false);return;}
-        cb(null,rows3,false);
+    function finishText(report,conf,unsure){
+      chatCall({url:S.api.url,key:S.api.key,model:S.api.model,maxTokens:1100},[
+        {role:'system',content:MATCH_SYS_TEXT},
+        {role:'user',content:'食物库：'+foodListStr()
+          +'\n原料：'+r.ings.join('、')
+          +(note?'\n备注：'+note:'')
+          +'\n照片识别报告：'+(report||'（无）')}
+      ],null,function(err,txt){
+        if(err){cb(err,null,false,report||'',conf||'',unsure||[]);return;}
+        try{
+          var p=parseMatch(txt,r,note);
+          cb(null,p.rows,false,p.photoReport||report||'',p.confidence||conf||'',p.unsure||unsure||[]);
+        }catch(e){cb(e,null,false,report||'',conf||'',unsure||[]);}
       });
     }
     if(photo&&!S.api.noVision){
-      tryOne(S.api,true,function(e1,rows1){
-        if(!e1){cb(null,rows1,true);return;}
+      tryOne(S.api,true,function(e1,rows1,rep1,c1,u1){
+        if(!e1){cb(null,rows1,true,rep1||'',c1||'',u1||[]);return;}
         var imgErr=/image|图片|vision|multimodal|不支持|content/i.test(String(e1.message||''));
         if(api2ok()){
-          tryOne(S.api2,true,function(e2,rows2){
-            if(!e2){S.api.noVision=true;saveS();cb(null,rows2,true);return;}
+          tryOne(S.api2,true,function(e2,rows2,rep2,c2,u2){
+            if(!e2){S.api.noVision=true;saveS();cb(null,rows2,true,rep2||'',c2||'',u2||[]);return;}
             if(imgErr){S.api.noVision=true;saveS();}
-            finishText();
+            finishText(rep2||'',c2,u2);
           });
         }else{
           if(imgErr){S.api.noVision=true;saveS();}
-          finishText();
+          finishText('',c1,u1);
         }
       });
     }else if(photo&&S.api.noVision&&api2ok()){
-      tryOne(S.api2,true,function(e2,rows2){
-        if(!e2){cb(null,rows2,true);return;}
-        finishText();
+      tryOne(S.api2,true,function(e2,rows2,rep2,c2,u2){
+        if(!e2){cb(null,rows2,true,rep2||'',c2||'',u2||[]);return;}
+        finishText(rep2||'',c2,u2);
       });
     }else{
-      finishText();
+      finishText('','','');
     }
   }
 
-  /* ============ 第二步：AI 点评（结构固定，数字全部来自系统计算） ============ */
+  /* ============ 点评（固定栏目，数字全部来自系统计算 + 图片报告转交） ============ */
   var COMMENT_SYS='你是营养点评员。所有营养数字由系统按《中国食物成分表》数据计算得出，你只做解读，禁止改动或编造任何数字。\n'
     +'只输出一个JSON对象，禁止任何其他文字或markdown：\n'
     +'{"nutrition":"营养价值简述","benefit":"可以补充身体的什么营养或好处","effect":"经常吃会怎么样（长期影响）","positive":"正面评价","negative":"负面评价，必须写具体问题如脂肪/钠/糖偏高、营养单一等","advice":"食用建议"}\n'
@@ -855,12 +888,13 @@
     }catch(e){}
     return null;
   }
-  function makeComment(r,rows,photoUsed,cb){
+  function makeComment(r,rows,photoUsed,photoReport,cb){
     var tot=sumNutri(rows);
     var itemsLine=rows.map(function(x){return x.ing+'→'+x.item.food+' '+x.item.grams+'g≈'+Math.round(x.item.kcal)+'kcal';}).join('；');
     var userText='菜名：'+r.name
       +'\n系统计算结果（整道菜）：热量'+tot.kcal+'kcal，蛋白质'+tot.p+'g，脂肪'+tot.f+'g，碳水'+tot.c+'g'
-      +'\n明细：'+itemsLine;
+      +'\n明细：'+itemsLine
+      +'\n照片识别报告（由识图AI观察照片得出，可信）：'+(photoReport||'（本次未使用照片）');
     var msgs=[{role:'system',content:COMMENT_SYS},{role:'user',content:userText}];
     var afterSearch=function(searchTxt){
       if(searchTxt)msgs[1].content+='\n网络资料（仅供参考，不得照抄数字）：'+searchTxt;
@@ -913,8 +947,8 @@
     if(!r)return;
     var btn=document.getElementById('nRunBtn');
     if(btn){btn.classList.add('busy');btn.innerHTML='正在估算…';}
-    var finish=function(rows,comment,byAI,photoUsed){
-      r.nutri={byAI:byAI,comment:comment,items:rows,tot:sumNutri(rows),photoUsed:photoUsed};
+    var finish=function(rows,comment,byAI,photoUsed,photoReport,confidence,unsure){
+      r.nutri={byAI:byAI,comment:comment,items:rows,tot:sumNutri(rows),photoUsed:photoUsed,photoReport:photoReport||'',confidence:confidence||'',unsure:unsure||[],manual:!!(r.nutri&&r.nutri.manual&&rows===r.nutri.items)};
       NUTRI[rid]=r.nutri;
       idbSet('nutri_'+rid,r.nutri);
       saveR();
@@ -923,11 +957,11 @@
     if(aiReady()){
       idbGet('photo_'+r.id).then(function(pd){
         var photo=(pd&&r.photoType!=='video')?pd:null;
-        runMatcher(r,photo,function(err,rows,photoUsed){
+        runMatcher(r,photo,function(err,rows,photoUsed,photoReport,confidence,unsure){
           if(err||!rows||!rows.length){
             var local=localEstimate(r.ings,r.note);
             if(local.length){
-              finish(local,'AI 匹配失败（'+((err&&err.message)||'未知错误')+'），以下为本地关键词匹配结果。在备注里写明用量会更准确。\n'+localComment(r,sumNutri(local)),false,false);
+              finish(local,'AI 匹配失败（'+((err&&err.message)||'未知错误')+'），以下为本地关键词匹配结果。在备注里写明用量会更准确。',false,false,photoReport);
               return;
             }
             if(btn)btn.classList.remove('busy');
@@ -935,17 +969,17 @@
             if(w)w.textContent='估算失败：'+((err&&err.message)||'原料无法匹配');
             return;
           }
-          makeComment(r,rows,photoUsed,function(cerr,comment){
+          makeComment(r,rows,photoUsed,photoReport,function(cerr,comment){
             var c=comment||localComment(r,sumNutri(rows));
-            if(cerr&&apiReady()){c='（点评生成失败：'+cerr.message+'）\n'+c;}
-            finish(rows,c,true,photoUsed);
+            if(cerr&&aiReady()){c='（点评生成失败：'+cerr.message+'）\n'+c;}
+            finish(rows,c,true,photoUsed,photoReport,confidence,unsure);
           });
         });
       });
     }else{
       var local=localEstimate(r.ings,r.note);
       if(local.length){
-        finish(local,'本地关键词匹配估算（未配置 AI）。在备注里写明用量（如"鸡蛋2个"）会更准确。\n'+localComment(r,sumNutri(local)),false,false);
+        finish(local,'本地关键词匹配估算（未配置 AI）。在备注里写明用量（如"鸡蛋2个"）会更准确。\n'+localComment(r,sumNutri(local)),false,false,'');
       }else{
         if(btn)btn.classList.remove('busy');
         var w2=document.getElementById('nWarn');
@@ -955,17 +989,28 @@
   }
 
   function commentHTML(n,r){
-    if(!n.comment)return '';
+    if(!n.comment&&!n.photoReport)return '';
     var extra='';
     if(r&&r.hasPhoto&&r.photoType!=='video'&&n.photoUsed===false){
-      extra='<div class="n-photo-note">照片未参与识别：当前主API为纯文本模型。在设置里配置「副API（识图专用）」后重新估算即可用上看图。</div>';
+      extra='<div class="n-photo-note">'+(api2ok()?'照片未参与识别（识图请求失败），可点「重新估算」再试。':'照片未参与识别：当前API为纯文本模型。在设置里配置「副API（识图专用）」后重新估算即可用上看图。')+'</div>';
     }
-    var c=n.comment;
-    if(typeof c==='string'){
-      return '<div class="n-ai"><div class="n-ai-h">AI 标注</div><div class="n-ai-txt">'+esc(c)+'</div>'+extra+'</div>';
-    }
-    var rows=[['营养价值',c.nutrition],['可补充',c.benefit],['长期影响',c.effect],['正面',c.positive],['负面',c.negative],['建议',c.advice]];
     var h='';
+    if(n.photoReport){
+      h+='<div class="n-ai-row"><b>照片识别</b>'+esc(n.photoReport)
+        +(n.confidence?'（把握：'+esc(n.confidence)+'）':'')+'</div>';
+    }
+    if(n.unsure&&n.unsure.length){
+      h+='<div class="n-ai-row"><b>不确定项</b>'+esc(n.unsure.join('、'))+'</div>';
+    }
+    if(n.manual){
+      h+='<div class="n-ai-row"><b>人工修正</b>部分克数经手动修改，营养已按食物成分表重算</div>';
+    }
+    if(typeof n.comment==='string'&&n.comment){
+      h+='<div class="n-ai-row"><b>点评</b>'+esc(n.comment)+'</div>';
+      return '<div class="n-ai"><div class="n-ai-h">AI 标注</div>'+h+extra+'</div>';
+    }
+    var c=n.comment||{};
+    var rows=[['营养价值',c.nutrition],['可补充',c.benefit],['长期影响',c.effect],['正面',c.positive],['负面',c.negative],['建议',c.advice]];
     rows.forEach(function(p){
       if(p[1])h+='<div class="n-ai-row"><b>'+p[0]+'</b>'+esc(p[1])+'</div>';
     });
@@ -978,9 +1023,10 @@
     if(r.nutri){
       var n=r.nutri;
       h+='<div style="margin-top:2px;">';
-      n.items.forEach(function(it){
+      n.items.forEach(function(it,ix){
         h+='<div class="n-item"><span class="n-ing">'+esc(it.ing)+'</span>'
-          +'<span class="n-map">'+esc(it.item.food)+' ×'+it.item.grams+'g</span>'
+          +'<span class="n-map">'+esc(it.item.food)
+          +' ×<span class="n-g" data-edit="'+r.id+'|'+ix+'" title="点击修改克数，营养立即重算">'+it.item.grams+'</span>g</span>'
           +'<span class="n-kcal">'+Math.round(it.item.kcal)+' kcal</span></div>';
         if(it.why)h+='<div class="n-why">'+esc(it.why)+'</div>';
       });
@@ -991,7 +1037,8 @@
         +'<div><b>'+n.tot.c+'</b><span>碳水 g</span></div>'
         +'</div>';
       h+=commentHTML(n,r);
-      h+='<span class="n-redo" data-redo="'+r.id+'">重新估算</span>';
+      h+='<span class="n-redo" data-redo="'+r.id+'">重新估算</span>'
+        +'<span style="font-size:10.5px;color:var(--ink-light);margin-left:10px;">克数可点击修改</span>';
     }else{
       h+='<button class="n-run" id="nRunBtn" data-nrun="'+r.id+'">'
         +'<svg width="13" height="13" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
@@ -1440,6 +1487,32 @@
     if(nbtn)nbtn.onclick=function(){runNutri(nbtn.getAttribute('data-nrun'));};
     var redo=box.querySelector('[data-redo]');
     if(redo)redo.onclick=function(){runNutri(id);};
+    /* 克数点击纠错：改完按食物成分表重算，不经过 AI */
+    box.querySelectorAll('.n-g').forEach(function(el){
+      el.onclick=function(){
+        var parts=el.getAttribute('data-edit').split('|');
+        var rec=list.find(function(x){return x.id===parts[0];});
+        if(!rec||!rec.nutri)return;
+        var ix=parseInt(parts[1],10);
+        var it=rec.nutri.items[ix];
+        if(!it)return;
+        var v=prompt('修改「'+it.item.food+'」的克数（营养按食物成分表立即重算）：',it.item.grams);
+        if(v==null)return;
+        var g=parseInt(v,10);
+        if(!g||g<1||g>5000)return;
+        var fi=-1;
+        for(var i=0;i<FOODS.length;i++)if(FOODS[i][0]===it.item.food)fi=i;
+        if(fi<0)return;
+        it.item=calcItem(fi,g);
+        it.why='手动修正为'+g+'g';
+        rec.nutri.tot=sumNutri(rec.nutri.items);
+        rec.nutri.manual=true;
+        NUTRI[rec.id]=rec.nutri;
+        idbSet('nutri_'+rec.id,rec.nutri);
+        saveR();
+        openDetail(rec.id);
+      };
+    });
     box.querySelector('#bEdit').onclick=function(){hide('ovDetail');openEdit(id);};
     box.querySelector('#bDel').onclick=function(){
       if(!confirm('确定删除「'+r.name+'」吗？'))return;
@@ -1605,6 +1678,8 @@
 
   document.getElementById('setSave').onclick=function(){
     var prevU=S.api.url,prevM=S.api.model;
+    var newUrl=document.getElementById('aiUrl').value.trim();
+    var newModel=document.getElementById('aiModel').value||'';
     S.title=document.getElementById('setTitle').value.trim();
     S.zoom=parseInt(document.getElementById('setZoom').value,10)||100;
     S.accent=document.getElementById('setAccent').value||'#f2a6bd';
@@ -1614,10 +1689,10 @@
     if(isNaN(S.bgDim))S.bgDim=30;
     S.search=document.getElementById('setSearch').value||'0';
     S.api={
-      url:document.getElementById('aiUrl').value.trim(),
+      url:newUrl,
       key:document.getElementById('aiKey').value.trim(),
-      model:document.getElementById('aiModel').value||'',
-      noVision:(prevU===S.api.url&&prevM===S.api.model&&S.api.noVision)?true:false
+      model:newModel,
+      noVision:(newUrl===prevU&&newModel===prevM&&S.api.noVision)?true:false
     };
     S.api2={
       url:document.getElementById('ai2Url').value.trim(),
